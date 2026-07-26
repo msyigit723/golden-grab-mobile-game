@@ -1,9 +1,31 @@
 'use client';
 
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import type Phaser from 'phaser';
 
 const PhaserWrapper = dynamic(() => import('./PhaserWrapper'), { ssr: false });
+
+// ── Dynamically load premium Google Fonts (game-module scoped) ──
+function useGameFonts() {
+  useEffect(() => {
+    // Only inject if not already present
+    const FONT_LINK_ID = 'golden-game-fonts';
+    if (document.getElementById(FONT_LINK_ID)) return;
+
+    const link = document.createElement('link');
+    link.id = FONT_LINK_ID;
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500&display=swap';
+    document.head.appendChild(link);
+
+    return () => {
+      const el = document.getElementById(FONT_LINK_ID);
+      if (el) el.remove();
+    };
+  }, []);
+}
 
 export const getGameConfig = (parent: string): Phaser.Types.Core.GameConfig => ({
   type: 0,
@@ -22,14 +44,24 @@ export const getGameConfig = (parent: string): Phaser.Types.Core.GameConfig => (
     },
   },
   scene: [],
-  backgroundColor: '#18181b',
+  backgroundColor: '#111111',
 });
 
 export default function GameComponent() {
+  useGameFonts();
   const config = getGameConfig('phaser-container');
 
   return (
-    <div className="w-full h-full flex items-center justify-center bg-zinc-950 absolute inset-0">
+    <div
+      className="w-full h-full flex items-center justify-center absolute inset-0"
+      style={{
+        background: '#111111',
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        paddingLeft: 'env(safe-area-inset-left)',
+        paddingRight: 'env(safe-area-inset-right)',
+      }}
+    >
       <PhaserWrapper config={config} />
     </div>
   );
