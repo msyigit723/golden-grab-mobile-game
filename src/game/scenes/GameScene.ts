@@ -1,40 +1,41 @@
 import Phaser from 'phaser';
+import { HookSystem } from '../objects/HookSystem';
 
 export default class GameScene extends Phaser.Scene {
-  private player!: Phaser.GameObjects.Rectangle;
-  private pointer!: Phaser.Input.Pointer;
-  private velocity = 180;
+  private hookSystem!: HookSystem;
 
   constructor() {
     super('GameScene');
   }
 
   create() {
+    // Dark luxury background
     this.cameras.main.setBackgroundColor('#18181b');
 
-    this.player = this.add.rectangle(200, 200, 64, 64, 0x22c55e);
-    this.player.setStrokeStyle(4, 0xffffff, 0.9);
+    // Position fixed Reel at top center
+    const topCenterX = this.scale.width / 2;
+    const topCenterY = 50;
 
-    this.pointer = this.input.activePointer;
+    // Instantiate modular Hook System (Reel, Rope, Hook)
+    this.hookSystem = new HookSystem(this, topCenterX, topCenterY);
 
+    // Title / UI Header
     this.add.text(16, 16, 'Golden Grab', {
       fontSize: '20px',
       color: '#f8fafc',
       fontFamily: 'sans-serif',
     });
+
+    // Input listener to trigger hook extend
+    this.input.on('pointerdown', () => {
+      this.hookSystem.startExtend();
+    });
   }
 
-  update(time: number) {
-    const delta = this.game.loop.delta / 1000;
-    const directionX = (this.pointer.isDown ? 1 : 0) - (this.pointer.worldX < this.player.x ? 1 : 0);
-    const directionY = (this.pointer.isDown ? 1 : 0) - (this.pointer.worldY < this.player.y ? 1 : 0);
-
-    this.player.x += directionX * this.velocity * delta;
-    this.player.y += directionY * this.velocity * delta;
-
-    this.player.x = Phaser.Math.Clamp(this.player.x, 32, this.scale.width - 32);
-    this.player.y = Phaser.Math.Clamp(this.player.y, 32, this.scale.height - 32);
-
-    this.player.rotation = Math.sin(time / 180) * 0.15;
+  update(time: number, delta: number) {
+    const deltaSeconds = delta / 1000;
+    if (this.hookSystem) {
+      this.hookSystem.update(deltaSeconds);
+    }
   }
 }
