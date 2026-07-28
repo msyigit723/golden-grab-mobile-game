@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type Phaser from 'phaser';
+import { claimPrize } from '@/app/actions';
 
 const PhaserWrapper = dynamic(() => import('./PhaserWrapper'), { ssr: false });
 
@@ -50,6 +51,21 @@ export const getGameConfig = (parent: string): Phaser.Types.Core.GameConfig => (
 export default function GameComponent() {
   useGameFonts();
   const config = getGameConfig('phaser-container');
+
+  useEffect(() => {
+    const handleClaim = async () => {
+      const result = await claimPrize();
+      // Dispatch result back to Phaser
+      window.dispatchEvent(
+        new CustomEvent('prize_claimed_result', { detail: result })
+      );
+    };
+
+    window.addEventListener('claim_prize', handleClaim);
+    return () => {
+      window.removeEventListener('claim_prize', handleClaim);
+    };
+  }, []);
 
   return (
     <div

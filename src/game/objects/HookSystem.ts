@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Reel } from './Reel';
 import { Rope } from './Rope';
 import { Hook } from './Hook';
+import { IGameObject } from './Rock';
 
 export enum HookState {
   SWINGING,
@@ -24,6 +25,14 @@ export class HookSystem {
   private originY: number;
   private ropeLength: number = 150;
 
+  private hookX: number = 0;
+  private hookY: number = 0;
+  private prevHookX: number = 0;
+  private prevHookY: number = 0;
+
+  private carriedObject: IGameObject | null = null;
+  public onResolved?: (obj: IGameObject) => void;
+
   private state: HookState = HookState.SWINGING;
 
   private swingAngleRad: number = 0;
@@ -44,6 +53,9 @@ export class HookSystem {
   }
 
   public update(deltaSeconds: number) {
+    this.prevHookX = this.hookX;
+    this.prevHookY = this.hookY;
+
     if (this.state === HookState.SWINGING) {
       this.swingTime += deltaSeconds * this.swingSpeed;
       // Use sine of sine to increase the feeling of slowing down near the ends
@@ -59,7 +71,16 @@ export class HookSystem {
       this.ropeLength -= this.RETRACT_SPEED * deltaSeconds;
       if (this.ropeLength <= this.BASE_ROPE_LENGTH) {
         this.ropeLength = this.BASE_ROPE_LENGTH;
+        const wasCarrying = this.state === HookState.CARRYING;
         this.state = HookState.SWINGING;
+
+        if (wasCarrying && this.carriedObject) {
+          const resolvedObj = this.carriedObject;
+          this.carriedObject = null;
+          if (this.onResolved) {
+            this.onResolved(resolvedObj);
+          }
+        }
       }
     }
 
@@ -76,24 +97,41 @@ export class HookSystem {
     this.state = HookState.RETRACTING;
   }
 
-  public startCarry() {
+  public startCarry(obj: IGameObject) {
     this.state = HookState.CARRYING;
+    this.carriedObject = obj;
+  }
+
+  public getState(): HookState {
+    return this.state;
+  }
+
+  public getTrajectory(): { start: { x: number, y: number }, end: { x: number, y: number } } {
+    return {
+      start: { x: this.prevHookX, y: this.prevHookY },
+      end: { x: this.hookX, y: this.hookY }
+    };
   }
 
   private updatePositions() {
     // Compute hook coordinates along the pendulum arc
-    const hookX = this.originX + Math.sin(this.swingAngleRad) * this.ropeLength;
-    const hookY = this.originY + Math.cos(this.swingAngleRad) * this.ropeLength;
+    this.hookX = this.originX + Math.sin(this.swingAngleRad) * this.ropeLength;
+    this.hookY = this.originY + Math.cos(this.swingAngleRad) * this.ropeLength;
 
     // Position and rotate hook to align naturally with rope
-    this.hook.setPosition(hookX, hookY);
+    this.hook.setPosition(this.hookX, this.hookY);
     this.hook.setRotation(-this.swingAngleRad);
 
     // Update rope connection from fixed reel to swinging hook
     this.rope.update(
       { x: this.originX, y: this.originY },
-      { x: hookX, y: hookY }
+      { x: this.hookX, y: this.hookY }
     );
+
+    // Update carried object position if captured
+    if (this.carriedObject) {
+      this.carriedObject.container.setPosition(this.hookX, this.hookY);
+    }
   }
 
   public destroy() {

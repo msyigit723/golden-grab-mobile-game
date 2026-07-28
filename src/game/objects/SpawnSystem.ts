@@ -53,4 +53,8 @@ export class SpawnSystem {
   public getObjects(): IGameObject[] {
     return this.objects;
   }
+
+  public removeObject(objToRemove: IGameObject) {
+    this.objects = this.objects.filter(obj => obj.id !== objToRemove.id);
+  }
 }
