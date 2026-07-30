@@ -45,7 +45,7 @@ export default function GameUI({}: GameUIProps) {
       }}
     >
       {/* ── Premium Header (Pointer Events None) ── */}
-      <div className="w-full flex justify-center mt-4">
+      <div className="w-full flex justify-center mt-8">
         <div className="relative w-[280px] max-w-[62%] h-[50px] rounded-xl overflow-visible isolate">
           {/* Subtle gold glow behind card */}
           <div className="absolute -inset-1.5 bg-[#c99b2b] rounded-xl opacity-[0.035] -z-10 blur-sm"></div>

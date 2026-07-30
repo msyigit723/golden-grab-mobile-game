@@ -33,16 +33,9 @@ export class Hook extends Phaser.GameObjects.Container {
     g.strokePath();
 
     // ── Stem ────────────────────────────────────────────
-    // Stem layered shadow
-    const stemLayers = [
-      { alpha: 0.1, dx: -1, dy: -9 },
-      { alpha: 0.2, dx: -2, dy: -10 },
-      { alpha: 0.4, dx: -3, dy: -11 },
-    ];
-    for (const sh of stemLayers) {
-      g.fillStyle(0x000000, sh.alpha);
-      g.fillRoundedRect(sh.dx, sh.dy, 12, 24, 2);
-    }
+    // Clean stem shadow
+    g.fillStyle(0x000000, 0.15);
+    g.fillRoundedRect(-3, -11, 12, 24, 2);
 
     // Stem base
     g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);
@@ -65,16 +58,9 @@ export class Hook extends Phaser.GameObjects.Container {
     g.strokeRoundedRect(-6, -14, 12, 24, 2);
 
     // ── Left Claw ───────────────────────────────────────
-    // Claw layered shadow
-    const clawLayersL = [
-      { alpha: 0.1, offset: 4 },
-      { alpha: 0.2, offset: 3 },
-      { alpha: 0.4, offset: 2 },
-    ];
-    for (const sh of clawLayersL) {
-      g.fillStyle(0x000000, sh.alpha);
-      this.drawClaw(g, sh.offset, true);
-    }
+    // Clean claw shadow
+    g.fillStyle(0x000000, 0.15);
+    this.drawClaw(g, 2, true);
 
     // Claw body
     g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);
@@ -105,16 +91,9 @@ export class Hook extends Phaser.GameObjects.Container {
     this.strokeClaw(g, true);
 
     // ── Right Claw ──────────────────────────────────────
-    // Claw layered shadow
-    const clawLayersR = [
-      { alpha: 0.1, offset: 6 },
-      { alpha: 0.2, offset: 5 },
-      { alpha: 0.4, offset: 4 },
-    ];
-    for (const sh of clawLayersR) {
-      g.fillStyle(0x000000, sh.alpha);
-      this.drawClaw(g, sh.offset, false);
-    }
+    // Clean claw shadow
+    g.fillStyle(0x000000, 0.15);
+    this.drawClaw(g, 2, false);
 
     // Claw body
     g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);

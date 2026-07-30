@@ -6,66 +6,50 @@ export class Reel extends Phaser.GameObjects.Container {
 
     const graphics = scene.add.graphics();
 
-    // Premium Drop shadow
-    graphics.fillStyle(0x000000, 0.5);
-    graphics.fillCircle(4, 5, 26);
+    // Drop shadow
+    graphics.fillStyle(0x000000, 0.15);
+    graphics.fillCircle(2, 2, 22);
 
-    // Outer dark gold rim
+    // Outer rim
     graphics.fillStyle(0xa67c00, 1);
-    graphics.fillCircle(0, 0, 26);
+    graphics.fillCircle(0, 0, 22);
 
-    // Main gold body
+    // Main body
     graphics.fillStyle(0xd4af37, 1);
-    graphics.fillCircle(0, 0, 24);
+    graphics.fillCircle(0, 0, 20);
 
-    // Metallic highlight outer ring
-    graphics.lineStyle(2, 0xffea8c, 0.8);
-    graphics.strokeCircle(0, 0, 22);
-    
-    // Engraved pattern (concentric rings)
-    graphics.lineStyle(1.5, 0x8b7324, 0.6);
-    graphics.strokeCircle(0, 0, 18);
-    graphics.strokeCircle(0, 0, 14);
+    // Inner rim
+    graphics.lineStyle(1.5, 0x8b7324, 0.5);
+    graphics.strokeCircle(0, 0, 16);
 
-    // Dark inner hub
-    graphics.fillStyle(0x1C1307, 1);
-    graphics.fillCircle(0, 0, 10);
-    
-    // Hub inner shadow
-    graphics.lineStyle(2, 0x000000, 0.5);
-    graphics.strokeCircle(0, 0, 10);
-
-    // Premium Spoke details
-    graphics.lineStyle(3, 0xd4af37, 1);
+    // Vintage Star/Flower Pattern
+    graphics.fillStyle(0xffea8c, 0.9);
+    const starSpikes = 6;
+    const outerR = 12;
+    const innerR = 4;
     graphics.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const angle = (Math.PI / 2) * i;
-      const innerRadius = 8;
-      const outerRadius = 24;
-      graphics.moveTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
-      graphics.lineTo(Math.cos(angle) * outerRadius, Math.sin(angle) * outerRadius);
+    for (let i = 0; i < starSpikes * 2; i++) {
+      const radius = i % 2 === 0 ? outerR : innerR;
+      const angle = (Math.PI / starSpikes) * i;
+      const vx = Math.cos(angle) * radius;
+      const vy = Math.sin(angle) * radius;
+      if (i === 0) graphics.moveTo(vx, vy);
+      else graphics.lineTo(vx, vy);
     }
-    graphics.strokePath();
-
-    // Spoke highlights
-    graphics.lineStyle(1, 0xffea8c, 0.7);
-    graphics.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const angle = (Math.PI / 2) * i;
-      const innerRadius = 8;
-      const outerRadius = 23;
-      graphics.moveTo(Math.cos(angle) * innerRadius - 1, Math.sin(angle) * innerRadius - 1);
-      graphics.lineTo(Math.cos(angle) * outerRadius - 1, Math.sin(angle) * outerRadius - 1);
-    }
+    graphics.closePath();
+    graphics.fillPath();
+    
+    // Pattern shadow/outline
+    graphics.lineStyle(1, 0xa67c00, 0.6);
     graphics.strokePath();
 
     // Center pin base
     graphics.fillStyle(0xa67c00, 1);
-    graphics.fillCircle(0, 0, 6);
+    graphics.fillCircle(0, 0, 5);
 
     // Center pin highlight
-    graphics.fillStyle(0xfff9e6, 1);
-    graphics.fillCircle(-1, -1, 3);
+    graphics.fillStyle(0xffea8c, 1);
+    graphics.fillCircle(0, 0, 3);
 
     this.add(graphics);
     scene.add.existing(this);

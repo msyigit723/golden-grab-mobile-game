@@ -6,12 +6,12 @@ import { IGameObject } from '../objects/Rock';
 
 // ── Luxury Premium Color Palette ───────────────────────────
 const COLORS = {
-  BG_TOP:        0x1C1307,
-  BG_MID:        0x2E1E0F,
-  BG_BOTTOM:     0x3E2A14,
+  BG_TOP:        0xF2E6CF,
+  BG_MID:        0xE9D9BA,
+  BG_BOTTOM:     0xE3CFAB,
   GOLD_PRIMARY:  0xd4af37,
   GOLD_LIGHT:    0xffea8c,
-  DUST:          0xffea8c,
+  DUST:          0xd4af37, // Slightly darker dust to be visible on cream
 } as const;
 
 interface GoldParticle {
@@ -32,7 +32,7 @@ export default class GameScene extends Phaser.Scene {
   private bgGraphics!: Phaser.GameObjects.Graphics;
   private dustGraphics!: Phaser.GameObjects.Graphics;
 
-  private readonly DUST_COUNT = 35; // Slightly increased for richness
+  private readonly DUST_COUNT = 15; // Subtle minimal dust
   private dustParticles: GoldParticle[] = [];
 
   private isGameOver: boolean = false;
@@ -49,7 +49,7 @@ export default class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    this.cameras.main.setBackgroundColor('#1C1307');
+    this.cameras.main.setBackgroundColor('#F2E6CF');
     this.bgGraphics = this.add.graphics();
     this.drawPremiumBackground(w, h);
 
@@ -166,31 +166,6 @@ export default class GameScene extends Phaser.Scene {
     // Smooth gradient bottom half
     g.fillGradientStyle(COLORS.BG_MID, COLORS.BG_MID, COLORS.BG_BOTTOM, COLORS.BG_BOTTOM, 1, 1, 1, 1);
     g.fillRect(0, h / 2, w, h / 2);
-
-    // God rays (warm center light)
-    const cx = w / 2;
-    const lightSteps = 12;
-    const maxRadius = w * 0.9;
-    for (let i = lightSteps; i >= 0; i--) {
-      const t = i / lightSteps;
-      const radius = maxRadius * t;
-      const alpha = Math.pow(1 - t, 2) * 0.04; 
-      g.fillStyle(COLORS.GOLD_PRIMARY, alpha);
-      g.fillEllipse(cx, h * 0.1, radius * 1.5, radius * 1.2);
-    }
-
-    // Vignette sides (dark edges)
-    const vW = w * 0.3;
-    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.5, 0, 0.5, 0);
-    g.fillRect(0, 0, vW, h);
-    
-    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0.5, 0, 0.5);
-    g.fillRect(w - vW, 0, vW, h);
-
-    // Vignette bottom
-    const vH = h * 0.2;
-    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.7, 0.7);
-    g.fillRect(0, h - vH, w, vH);
   }
 
   private initDustParticles(w: number, h: number) {

@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 
 // ── Luxury Color Palette ──────────────────────────────
 const ROCK_COLORS = {
-  BASE_DARK:      0x2C2A29,
-  BASE_MID:       0x3F3A36,
-  BASE_LIGHT:     0x524C46,
-  HIGHLIGHT:      0x6A635B,
-  SHADOW:         0x181615,
-  CRACK:          0x12100E,
+  BASE_DARK:      0x4F4B47,
+  BASE_MID:       0x635E59,
+  BASE_LIGHT:     0x7A746F,
+  HIGHLIGHT:      0x8F8983,
+  SHADOW:         0x3D3A37,
+  CRACK:          0x302D2A,
   GOLD_VEIN:      0xD4AF37,
   GOLD_VEIN_LIT:  0xFFDF73,
   CRYSTAL:        0xFFE599,
@@ -366,25 +366,17 @@ export class Rock implements IGameObject {
   }
 
   private drawLayeredShadow(g: Phaser.GameObjects.Graphics, coords: number[]) {
-    // 3 layers of shadow for premium soft edge
-    const layers = [
-      { alpha: 0.1, inflate: 1.15, dy: 10 },
-      { alpha: 0.2, inflate: 1.05, dy: 5 },
-      { alpha: 0.4, inflate: 1.0, dy: 0 },
-    ];
-    
-    for (const layer of layers) {
-      g.fillStyle(0x000000, layer.alpha);
-      g.beginPath();
-      for (let i = 0; i < coords.length; i += 2) {
-        const x = coords[i] * layer.inflate;
-        const y = coords[i + 1] * layer.inflate + layer.dy;
-        if (i === 0) g.moveTo(x, y);
-        else g.lineTo(x, y);
-      }
-      g.closePath();
-      g.fillPath();
+    // Clean minimal drop shadow
+    g.fillStyle(0x000000, 0.15);
+    g.beginPath();
+    for (let i = 0; i < coords.length; i += 2) {
+      const x = coords[i];
+      const y = coords[i + 1] + 4;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
     }
+    g.closePath();
+    g.fillPath();
   }
 
   private drawProceduralVeins(g: Phaser.GameObjects.Graphics, r: number, startX: number, startY: number, segments: number) {
