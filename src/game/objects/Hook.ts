@@ -2,13 +2,13 @@ import Phaser from 'phaser';
 
 // ── Hook Color Palette ────────────────────────────────────
 const HOOK_COLORS = {
-  GOLD_BASE:     0xc99b2b,
-  GOLD_LIGHT:    0xe6c25a,
-  GOLD_CREAM:    0xfff4d0,
-  GOLD_DARK:     0x8f6a14,
-  GOLD_SHADOW:   0x5c4410,
-  RING_DARK:     0x6b5011,
-  BLACK:         0x111111,
+  GOLD_BASE:     0xD4AF37, // Rich Gold
+  GOLD_LIGHT:    0xFFEA8C, // Bright Gold
+  GOLD_CREAM:    0xFFF9E6, // Specular Highlight
+  GOLD_DARK:     0xA67C00, // Deep Gold
+  GOLD_SHADOW:   0x3E2A14, // Warm dark shadow
+  RING_DARK:     0x2E1E0F, // Very dark ring
+  BLACK:         0x1C1307,
 } as const;
 
 export class Hook extends Phaser.GameObjects.Container {
@@ -33,9 +33,16 @@ export class Hook extends Phaser.GameObjects.Container {
     g.strokePath();
 
     // ── Stem ────────────────────────────────────────────
-    // Stem shadow
-    g.fillStyle(HOOK_COLORS.GOLD_SHADOW, 0.7);
-    g.fillRoundedRect(-5, -13, 12, 24, 2);
+    // Stem layered shadow
+    const stemLayers = [
+      { alpha: 0.1, dx: -1, dy: -9 },
+      { alpha: 0.2, dx: -2, dy: -10 },
+      { alpha: 0.4, dx: -3, dy: -11 },
+    ];
+    for (const sh of stemLayers) {
+      g.fillStyle(0x000000, sh.alpha);
+      g.fillRoundedRect(sh.dx, sh.dy, 12, 24, 2);
+    }
 
     // Stem base
     g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);
@@ -58,9 +65,16 @@ export class Hook extends Phaser.GameObjects.Container {
     g.strokeRoundedRect(-6, -14, 12, 24, 2);
 
     // ── Left Claw ───────────────────────────────────────
-    // Claw shadow
-    g.fillStyle(HOOK_COLORS.GOLD_SHADOW, 0.5);
-    this.drawClaw(g, -1, true);
+    // Claw layered shadow
+    const clawLayersL = [
+      { alpha: 0.1, offset: 4 },
+      { alpha: 0.2, offset: 3 },
+      { alpha: 0.4, offset: 2 },
+    ];
+    for (const sh of clawLayersL) {
+      g.fillStyle(0x000000, sh.alpha);
+      this.drawClaw(g, sh.offset, true);
+    }
 
     // Claw body
     g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);
@@ -91,9 +105,16 @@ export class Hook extends Phaser.GameObjects.Container {
     this.strokeClaw(g, true);
 
     // ── Right Claw ──────────────────────────────────────
-    // Claw shadow
-    g.fillStyle(HOOK_COLORS.GOLD_SHADOW, 0.5);
-    this.drawClaw(g, 1, false);
+    // Claw layered shadow
+    const clawLayersR = [
+      { alpha: 0.1, offset: 6 },
+      { alpha: 0.2, offset: 5 },
+      { alpha: 0.4, offset: 4 },
+    ];
+    for (const sh of clawLayersR) {
+      g.fillStyle(0x000000, sh.alpha);
+      this.drawClaw(g, sh.offset, false);
+    }
 
     // Claw body
     g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);

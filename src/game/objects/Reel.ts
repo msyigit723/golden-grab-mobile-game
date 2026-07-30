@@ -6,30 +6,66 @@ export class Reel extends Phaser.GameObjects.Container {
 
     const graphics = scene.add.graphics();
 
-    // Outer shadow
-    graphics.fillStyle(0x000000, 0.4);
-    graphics.fillCircle(2, 2, 22);
+    // Premium Drop shadow
+    graphics.fillStyle(0x000000, 0.5);
+    graphics.fillCircle(4, 5, 26);
 
-    // Outer gold rim
+    // Outer dark gold rim
+    graphics.fillStyle(0xa67c00, 1);
+    graphics.fillCircle(0, 0, 26);
+
+    // Main gold body
     graphics.fillStyle(0xd4af37, 1);
-    graphics.fillCircle(0, 0, 20);
+    graphics.fillCircle(0, 0, 24);
 
-    // Metallic highlight ring
+    // Metallic highlight outer ring
     graphics.lineStyle(2, 0xffea8c, 0.8);
+    graphics.strokeCircle(0, 0, 22);
+    
+    // Engraved pattern (concentric rings)
+    graphics.lineStyle(1.5, 0x8b7324, 0.6);
     graphics.strokeCircle(0, 0, 18);
+    graphics.strokeCircle(0, 0, 14);
 
     // Dark inner hub
-    graphics.fillStyle(0x1a1a1a, 1);
-    graphics.fillCircle(0, 0, 13);
+    graphics.fillStyle(0x1C1307, 1);
+    graphics.fillCircle(0, 0, 10);
+    
+    // Hub inner shadow
+    graphics.lineStyle(2, 0x000000, 0.5);
+    graphics.strokeCircle(0, 0, 10);
 
-    // Spoke details
-    graphics.lineStyle(2, 0xd4af37, 0.9);
-    graphics.lineBetween(-10, 0, 10, 0);
-    graphics.lineBetween(0, -10, 0, 10);
+    // Premium Spoke details
+    graphics.lineStyle(3, 0xd4af37, 1);
+    graphics.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const angle = (Math.PI / 2) * i;
+      const innerRadius = 8;
+      const outerRadius = 24;
+      graphics.moveTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+      graphics.lineTo(Math.cos(angle) * outerRadius, Math.sin(angle) * outerRadius);
+    }
+    graphics.strokePath();
 
-    // Center pin
-    graphics.fillStyle(0xfff7d6, 1);
-    graphics.fillCircle(0, 0, 4);
+    // Spoke highlights
+    graphics.lineStyle(1, 0xffea8c, 0.7);
+    graphics.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const angle = (Math.PI / 2) * i;
+      const innerRadius = 8;
+      const outerRadius = 23;
+      graphics.moveTo(Math.cos(angle) * innerRadius - 1, Math.sin(angle) * innerRadius - 1);
+      graphics.lineTo(Math.cos(angle) * outerRadius - 1, Math.sin(angle) * outerRadius - 1);
+    }
+    graphics.strokePath();
+
+    // Center pin base
+    graphics.fillStyle(0xa67c00, 1);
+    graphics.fillCircle(0, 0, 6);
+
+    // Center pin highlight
+    graphics.fillStyle(0xfff9e6, 1);
+    graphics.fillCircle(-1, -1, 3);
 
     this.add(graphics);
     scene.add.existing(this);

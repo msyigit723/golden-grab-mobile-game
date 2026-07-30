@@ -4,15 +4,14 @@ import { SpawnSystem } from '../objects/SpawnSystem';
 import { CollisionSystem } from '../objects/CollisionSystem';
 import { IGameObject } from '../objects/Rock';
 
-// ── Luxury Color Palette (Cream/Gold) ───────────────────────────
+// ── Luxury Premium Color Palette ───────────────────────────
 const COLORS = {
-  BG_DEEP:       0xFFF6E6, // Light Cream
-  BG_DARK:       0xF7E9D3, // Slightly darker cream for gradient
-  GOLD_PRIMARY:  0xd6af36,
-  GOLD_LIGHT:    0xf3d36b,
-  GOLD_CREAM:    0xfff6d5,
-  GOLD_DARK:     0xa67c00,
-  DUST:          0xd6af36, // Dust color against cream
+  BG_TOP:        0x1C1307,
+  BG_MID:        0x2E1E0F,
+  BG_BOTTOM:     0x3E2A14,
+  GOLD_PRIMARY:  0xd4af37,
+  GOLD_LIGHT:    0xffea8c,
+  DUST:          0xffea8c,
 } as const;
 
 interface GoldParticle {
@@ -33,7 +32,7 @@ export default class GameScene extends Phaser.Scene {
   private bgGraphics!: Phaser.GameObjects.Graphics;
   private dustGraphics!: Phaser.GameObjects.Graphics;
 
-  private readonly DUST_COUNT = 30;
+  private readonly DUST_COUNT = 35; // Slightly increased for richness
   private dustParticles: GoldParticle[] = [];
 
   private isGameOver: boolean = false;
@@ -50,7 +49,7 @@ export default class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    this.cameras.main.setBackgroundColor('#FFF6E6');
+    this.cameras.main.setBackgroundColor('#1C1307');
     this.bgGraphics = this.add.graphics();
     this.drawPremiumBackground(w, h);
 
@@ -58,7 +57,7 @@ export default class GameScene extends Phaser.Scene {
     this.initDustParticles(w, h);
 
     this.spawnSystem = new SpawnSystem();
-    this.spawnSystem.create(this); // Calls rebuild internally
+    this.spawnSystem.create(this); 
 
     const topCenterX = w / 2;
     const topCenterY = h * 0.08;
@@ -66,7 +65,7 @@ export default class GameScene extends Phaser.Scene {
     this.collisionSystem = new CollisionSystem();
 
     this.hookSystem.onResolved = (obj: IGameObject) => {
-      obj.container.destroy();
+      if (obj.container) obj.container.destroy();
       this.spawnSystem.removeObject(obj);
 
       if (obj.type === 'giftbox') {
@@ -93,7 +92,7 @@ export default class GameScene extends Phaser.Scene {
     };
 
     this.fadeOverlay = this.add.graphics();
-    this.fadeOverlay.fillStyle(0xFFF6E6, 1);
+    this.fadeOverlay.fillStyle(0x1C1307, 1);
     this.fadeOverlay.fillRect(0, 0, w, h);
     this.fadeOverlay.setDepth(100);
 
@@ -102,7 +101,6 @@ export default class GameScene extends Phaser.Scene {
       this.hookSystem.startExtend();
     });
 
-    // Handle Resize events to rebuild layout dynamically
     this.scale.on('resize', this.handleResize, this);
   }
 
@@ -121,7 +119,7 @@ export default class GameScene extends Phaser.Scene {
     
     if (this.fadeOverlay) {
       this.fadeOverlay.clear();
-      this.fadeOverlay.fillStyle(0xFFF6E6, this.fadeAlpha);
+      this.fadeOverlay.fillStyle(0x1C1307, this.fadeAlpha);
       this.fadeOverlay.fillRect(0, 0, w, h);
     }
   }
@@ -161,19 +159,38 @@ export default class GameScene extends Phaser.Scene {
   private drawPremiumBackground(w: number, h: number) {
     const g = this.bgGraphics;
 
-    g.fillStyle(COLORS.BG_DEEP, 1);
-    g.fillRect(0, 0, w, h);
+    // Smooth gradient top half
+    g.fillGradientStyle(COLORS.BG_TOP, COLORS.BG_TOP, COLORS.BG_MID, COLORS.BG_MID, 1, 1, 1, 1);
+    g.fillRect(0, 0, w, h / 2);
 
-    // Subtle gradient to darker cream at bottom
-    const gradientSteps = 20;
-    for (let i = 0; i < gradientSteps; i++) {
-      const t = i / gradientSteps;
-      const y = t * h;
-      const stepH = h / gradientSteps + 1;
-      const alpha = t * 0.4;
-      g.fillStyle(COLORS.BG_DARK, alpha);
-      g.fillRect(0, y, w, stepH);
+    // Smooth gradient bottom half
+    g.fillGradientStyle(COLORS.BG_MID, COLORS.BG_MID, COLORS.BG_BOTTOM, COLORS.BG_BOTTOM, 1, 1, 1, 1);
+    g.fillRect(0, h / 2, w, h / 2);
+
+    // God rays (warm center light)
+    const cx = w / 2;
+    const lightSteps = 12;
+    const maxRadius = w * 0.9;
+    for (let i = lightSteps; i >= 0; i--) {
+      const t = i / lightSteps;
+      const radius = maxRadius * t;
+      const alpha = Math.pow(1 - t, 2) * 0.04; 
+      g.fillStyle(COLORS.GOLD_PRIMARY, alpha);
+      g.fillEllipse(cx, h * 0.1, radius * 1.5, radius * 1.2);
     }
+
+    // Vignette sides (dark edges)
+    const vW = w * 0.3;
+    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.5, 0, 0.5, 0);
+    g.fillRect(0, 0, vW, h);
+    
+    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0.5, 0, 0.5);
+    g.fillRect(w - vW, 0, vW, h);
+
+    // Vignette bottom
+    const vH = h * 0.2;
+    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.7, 0.7);
+    g.fillRect(0, h - vH, w, vH);
   }
 
   private initDustParticles(w: number, h: number) {
@@ -181,10 +198,10 @@ export default class GameScene extends Phaser.Scene {
       this.dustParticles.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        speed: 8 + Math.random() * 15,
-        alpha: 0.15 + Math.random() * 0.35,
+        speed: 6 + Math.random() * 10,
+        alpha: 0.1 + Math.random() * 0.4,
         size: 0.8 + Math.random() * 1.5,
-        drift: (Math.random() - 0.5) * 12,
+        drift: (Math.random() - 0.5) * 8,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -197,18 +214,18 @@ export default class GameScene extends Phaser.Scene {
     g.clear();
 
     for (const p of this.dustParticles) {
-      p.y += p.speed * dt;
+      p.y -= p.speed * dt; // Particles floating UPwards looks more magical
       p.x += Math.sin(p.phase) * p.drift * dt;
       p.phase += dt * 0.5;
 
-      if (p.y > h + 5) {
-        p.y = -5;
+      if (p.y < -10) {
+        p.y = h + 10;
         p.x = Math.random() * w;
       }
-      if (p.x < -5) p.x = w + 5;
-      if (p.x > w + 5) p.x = -5;
+      if (p.x < -10) p.x = w + 10;
+      if (p.x > w + 10) p.x = -10;
 
-      const flicker = 0.85 + 0.15 * Math.sin(p.phase * 3);
+      const flicker = 0.8 + 0.2 * Math.sin(p.phase * 4);
       const alpha = p.alpha * flicker;
 
       g.fillStyle(COLORS.DUST, alpha);
