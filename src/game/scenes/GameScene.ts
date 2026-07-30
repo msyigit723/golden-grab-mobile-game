@@ -26,9 +26,7 @@ interface GoldParticle {
   phase: number;
 }
 
-// ── Premium Font Family (loaded at component level) ───────
-const FONT_DISPLAY = '"Playfair Display", "Georgia", serif';
-const FONT_BODY = '"Inter", "Helvetica Neue", sans-serif';
+// Fonts are loaded at component level and used there
 
 export default class GameScene extends Phaser.Scene {
   private hookSystem!: HookSystem;
@@ -93,14 +91,18 @@ export default class GameScene extends Phaser.Scene {
         // Ask Server Action to persist claim
         window.dispatchEvent(new CustomEvent('claim_prize'));
         
-        const handleResult = (e: any) => {
+        const handleResult = (e: Event) => {
+          const customEvent = e as CustomEvent;
           window.removeEventListener('prize_claimed_result', handleResult);
-          const result = e.detail;
+          const result = customEvent.detail;
           if (result.error) {
             alert(result.error);
             window.location.reload(); // Reload to reflect blocked state
           } else {
-            this.triggerPremiumWin(result.prizeTitle);
+            // Dispatch event to React UI
+            window.dispatchEvent(
+              new CustomEvent('game_over_celebration', { detail: result })
+            );
           }
         };
         
@@ -108,12 +110,7 @@ export default class GameScene extends Phaser.Scene {
       }
     };
 
-    // ── 5. Vignette (above gameplay, below UI) ──────────
-    this.vignetteGraphics = this.add.graphics();
-    this.drawVignette(w, h);
-
-    // ── 6. Premium Header (topmost layer) ───────────────
-    this.createPremiumHeader(w);
+    // ── 5. UI is now handled by React (GameUI.tsx) ──────────
 
     // ── 7. Fade-in Overlay ──────────────────────────────
     this.fadeOverlay = this.add.graphics();
@@ -196,39 +193,6 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  // ── Vignette (sides only — no bottom band) ──────────────
-  private drawVignette(w: number, h: number) {
-    const g = this.vignetteGraphics;
-    const edgeSteps = 8;
-
-    // Left edge
-    for (let i = 0; i < edgeSteps; i++) {
-      const t = i / edgeSteps;
-      const alpha = (1 - t) * 0.25;
-      const stripW = w * 0.1 * (1 - t);
-      g.fillStyle(0x000000, alpha);
-      g.fillRect(0, 0, stripW, h);
-    }
-
-    // Right edge
-    for (let i = 0; i < edgeSteps; i++) {
-      const t = i / edgeSteps;
-      const alpha = (1 - t) * 0.25;
-      const stripW = w * 0.1 * (1 - t);
-      g.fillStyle(0x000000, alpha);
-      g.fillRect(w - stripW, 0, stripW, h);
-    }
-
-    // Top edge only (very subtle, blends with radial glow)
-    for (let i = 0; i < edgeSteps; i++) {
-      const t = i / edgeSteps;
-      const alpha = (1 - t) * 0.15;
-      const stripH = h * 0.06 * (1 - t);
-      g.fillStyle(0x000000, alpha);
-      g.fillRect(0, 0, w, stripH);
-    }
-  }
-
   // ── Gold Dust Particles ─────────────────────────────────
   private initDustParticles(w: number, h: number) {
     for (let i = 0; i < this.DUST_COUNT; i++) {
@@ -270,154 +234,5 @@ export default class GameScene extends Phaser.Scene {
       g.fillStyle(COLORS.GOLD_LIGHT, alpha);
       g.fillCircle(p.x, p.y, p.size);
     }
-  }
-
-  // ── Premium Header (static, no animation) ──────────────
-  private createPremiumHeader(canvasWidth: number) {
-    this.headerContainer = this.add.container(canvasWidth / 2, 4);
-    this.headerContainer.setDepth(50);
-
-    // Glass card dimensions
-    const cardW = Math.min(280, canvasWidth * 0.62);
-    const cardH = 50;
-    const cardX = -cardW / 2;
-    const cardY = 0;
-    const cornerRadius = 10;
-
-    const cardGfx = this.add.graphics();
-
-    // Very subtle gold glow behind card
-    cardGfx.fillStyle(0xc99b2b, 0.035);
-    cardGfx.fillRoundedRect(cardX - 6, cardY - 3, cardW + 12, cardH + 6, cornerRadius + 3);
-
-    // Card shadow
-    cardGfx.fillStyle(0x000000, 0.25);
-    cardGfx.fillRoundedRect(cardX + 1, cardY + 2, cardW, cardH, cornerRadius);
-
-    // Card background (clean dark glass)
-    cardGfx.fillStyle(0x151515, 0.85);
-    cardGfx.fillRoundedRect(cardX, cardY, cardW, cardH, cornerRadius);
-
-    // Gold border (refined single stroke)
-    cardGfx.lineStyle(1, 0xc99b2b, 0.35);
-    cardGfx.strokeRoundedRect(cardX, cardY, cardW, cardH, cornerRadius);
-
-    // Inner top highlight (very subtle glass edge)
-    cardGfx.lineStyle(0.5, 0xfff4d0, 0.08);
-    cardGfx.strokeRoundedRect(cardX + 1, cardY + 1, cardW - 2, cardH - 2, cornerRadius - 1);
-
-    this.headerContainer.add(cardGfx);
-
-    // Title text
-    const title = this.add.text(0, cardY + 9, 'Golden Güzellik', {
-      fontSize: '19px',
-      color: '#e6c25a',
-      fontFamily: FONT_DISPLAY,
-      fontStyle: 'bold',
-      align: 'center',
-    });
-    title.setOrigin(0.5, 0);
-    this.headerContainer.add(title);
-
-    // Decorative thin gold line separator
-    const sepGfx = this.add.graphics();
-    sepGfx.lineStyle(0.5, 0xc99b2b, 0.25);
-    sepGfx.beginPath();
-    sepGfx.moveTo(-cardW * 0.25, cardY + 31);
-    sepGfx.lineTo(cardW * 0.25, cardY + 31);
-    sepGfx.strokePath();
-    this.headerContainer.add(sepGfx);
-
-    // Subtitle (more spacing from title)
-    const subtitle = this.add.text(0, cardY + 34, 'Altın Hediye Oyunu', {
-      fontSize: '9px',
-      color: '#a68520',
-      fontFamily: FONT_BODY,
-      letterSpacing: 4,
-      align: 'center',
-    });
-    subtitle.setOrigin(0.5, 0);
-    this.headerContainer.add(subtitle);
-  }
-
-  // ── Premium Celebration ─────────────────────────────────
-  private triggerPremiumWin(prizeTitle: string) {
-    this.isGameOver = true;
-    const w = this.scale.width;
-    const h = this.scale.height;
-
-    // Dark glass overlay
-    const overlay = this.add.graphics();
-    overlay.fillStyle(0x111111, 0.85);
-    overlay.fillRect(0, 0, w, h);
-    overlay.setDepth(100);
-
-    // Celebration Text
-    const title = this.add.text(w / 2, h / 2 - 50, 'TEBRİKLER!', {
-      fontSize: '43px', // 20% larger than 36px
-      color: '#e6c25a',
-      fontFamily: FONT_DISPLAY,
-      fontStyle: 'bold',
-      align: 'center',
-    });
-    title.setOrigin(0.5);
-    title.setDepth(101);
-
-    const subTitle = this.add.text(w / 2, h / 2 + 5, 'Kazandığınız ödül:', {
-      fontSize: '16px',
-      color: '#fff4d0',
-      fontFamily: FONT_BODY,
-      align: 'center',
-    });
-    subTitle.setOrigin(0.5);
-    subTitle.setDepth(101);
-    subTitle.setAlpha(0.9);
-
-    const prize = this.add.text(w / 2, h / 2 + 40, prizeTitle, {
-      fontSize: '24px', // Significantly larger
-      color: '#e6c25a',
-      fontFamily: FONT_BODY,
-      fontStyle: 'bold',
-      align: 'center',
-    });
-    prize.setOrigin(0.5);
-    prize.setDepth(101);
-
-    const supportText = this.add.text(w / 2, h / 2 + 85, 'Ekibimiz en kısa sürede sizinle iletişime geçecektir.', {
-      fontSize: '13px', // ~15% larger than before
-      color: '#fff4d0',
-      fontFamily: FONT_BODY,
-      align: 'center',
-    });
-    supportText.setOrigin(0.5);
-    supportText.setDepth(101);
-    supportText.setAlpha(0.8);
-
-    // Create a simple confetti texture on the fly
-    const g = this.add.graphics();
-    g.setVisible(false);
-    g.fillStyle(0xffffff, 1);
-    g.fillRect(0, 0, 8, 8);
-    g.generateTexture('confetti-rect', 8, 8);
-    g.destroy();
-
-    // Confetti Emitter
-    const emitter = this.add.particles(w / 2, h / 2 + 20, 'confetti-rect', {
-      speed: { min: 200, max: 600 },
-      angle: { min: 220, max: 320 }, // Explode upwards and outwards
-      gravityY: 600,
-      lifespan: 3000,
-      quantity: 4,
-      frequency: 60,
-      tint: [0xe6c25a, 0xfff4d0, 0xc99b2b, 0xffffff, 0xefc0c4], // Gold, white, and pink shades
-      scale: { start: 1, end: 0 },
-      rotate: { start: 0, end: 360 },
-    });
-    emitter.setDepth(102);
-
-    // Stop emitting new confetti after 2 seconds
-    this.time.delayedCall(2000, () => {
-      emitter.stop();
-    });
   }
 }

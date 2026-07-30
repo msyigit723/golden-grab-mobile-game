@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import type Phaser from 'phaser';
 import { claimPrize } from '@/app/actions';
 
+import GameUI from './GameUI';
+
 const PhaserWrapper = dynamic(() => import('./PhaserWrapper'), { ssr: false });
 
 // ── Dynamically load premium Google Fonts (game-module scoped) ──
@@ -33,9 +35,11 @@ export const getGameConfig = (parent: string): Phaser.Types.Core.GameConfig => (
   parent,
   width: 960,
   height: 540,
+  // @ts-expect-error - Phaser typings might not export resolution directly on GameConfig in this version
+  resolution: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1,
   scale: {
-    mode: 2,
-    autoCenter: 1,
+    mode: 3, // FIT
+    autoCenter: 1, // CENTER_BOTH
   },
   physics: {
     default: 'arcade',
@@ -50,7 +54,14 @@ export const getGameConfig = (parent: string): Phaser.Types.Core.GameConfig => (
 
 export default function GameComponent() {
   useGameFonts();
-  const config = getGameConfig('phaser-container');
+  
+  // Use state to ensure config is only created on client side
+  const [config, setConfig] = useState<Phaser.Types.Core.GameConfig | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    setConfig(getGameConfig('phaser-container'));
+  }, []);
 
   useEffect(() => {
     const handleClaim = async () => {
@@ -62,14 +73,34 @@ export default function GameComponent() {
     };
 
     window.addEventListener('claim_prize', handleClaim);
+    
+    // Premium Letterbox / Responsive Resize handling for iOS Safari & Instagram In-App Browser
+    const handleResize = () => {
+      // Dispatch a standard resize event to trigger Phaser's ScaleManager
+      window.dispatchEvent(new Event('resize'));
+    };
+    
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleResize);
+    }
+    
     return () => {
       window.removeEventListener('claim_prize', handleClaim);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', handleResize);
+      }
     };
   }, []);
 
+  if (!config) return null;
+
   return (
     <div
-      className="w-full h-full flex items-center justify-center absolute inset-0"
+      className="w-full h-full flex items-center justify-center absolute inset-0 overflow-hidden"
       style={{
         background: '#111111',
         paddingTop: 'env(safe-area-inset-top)',
@@ -78,7 +109,10 @@ export default function GameComponent() {
         paddingRight: 'env(safe-area-inset-right)',
       }}
     >
-      <PhaserWrapper config={config} />
+      <div className="relative w-full h-full flex items-center justify-center">
+        <PhaserWrapper config={config} />
+        <GameUI />
+      </div>
     </div>
   );
 }

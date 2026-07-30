@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { createAdminClient } from '@/lib/supabase/server';
+import { verifyToken } from '@/lib/auth';
 import GameComponent from '@/game';
 import LoginForm from '@/components/ui/LoginForm';
 import ResultScreen from '@/components/ui/ResultScreen';
@@ -7,31 +8,34 @@ import ResultScreen from '@/components/ui/ResultScreen';
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const SESSION_COOKIE = 'gg_phone_session';
   const cookieStore = await cookies();
-  const userId = cookieStore.get(SESSION_COOKIE)?.value;
+  const sessionCookie = cookieStore.get('gg_phone_session');
+  const token = sessionCookie?.value;
+
+  let userId: string | null = null;
+  if (token) {
+    userId = await verifyToken(token);
+  }
 
   if (!userId) {
     return <LoginForm />;
   }
 
+  console.log('✓ page sees cookie');
+
   const supabase = createAdminClient();
 
-  // Check if user already played
   const { data: result } = await supabase
     .from('game_results')
-    .select(`
-      id,
-      prizes ( title )
-    `)
+    .select('prizes(title)')
     .eq('user_id', userId)
     .maybeSingle();
 
   if (result) {
-    // Supabase nested relation typing workaround for generic ANY
-    const prizeTitle = (result.prizes as any)?.title || 'Sürpriz Hediye';
+    const prizeTitle = (result.prizes as { title?: string })?.title || 'Sürpriz Hediye';
     return <ResultScreen prizeTitle={prizeTitle} />;
   }
 
+  console.log('✓ GameComponent rendered');
   return <GameComponent />;
 }

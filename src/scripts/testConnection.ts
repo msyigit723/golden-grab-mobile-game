@@ -26,8 +26,8 @@ async function testConnection() {
       console.log('✅ Connection successful!');
       console.log('The database is reachable and the anon key is valid.');
     }
-  } catch (err: any) {
-    console.error('❌ Unexpected connection error:', err.message);
+  } catch (err: unknown) {
+    console.error('❌ Unexpected connection error:', err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
 }
