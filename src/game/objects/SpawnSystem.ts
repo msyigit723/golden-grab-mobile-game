@@ -6,16 +6,16 @@ interface ObjectData {
   id: string;
   type: 'rock' | 'giftbox';
   size: 'small' | 'medium' | 'large';
-  style?: 'pink' | 'white' | 'black'; 
+  style?: 'pink' | 'champagne' | 'ivory' | 'navy' | 'black'; 
 }
 
 export class SpawnSystem {
   private objects: IGameObject[] = [];
 
   private readonly boxConfig: ObjectData[] = [
-    { id: 'box_1', type: 'giftbox', size: 'large', style: 'pink' },
-    { id: 'box_2', type: 'giftbox', size: 'medium', style: 'black' },
-    { id: 'box_3', type: 'giftbox', size: 'small', style: 'white' },
+    { id: 'box_1', type: 'giftbox', size: 'large', style: 'navy' },
+    { id: 'box_2', type: 'giftbox', size: 'medium', style: 'champagne' },
+    { id: 'box_3', type: 'giftbox', size: 'small', style: 'ivory' },
     { id: 'box_4', type: 'giftbox', size: 'medium', style: 'pink' },
   ];
 

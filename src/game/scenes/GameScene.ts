@@ -6,12 +6,12 @@ import { IGameObject } from '../objects/Rock';
 
 // ── Luxury Premium Color Palette ───────────────────────────
 const COLORS = {
-  BG_TOP:        0xF2E6CF,
-  BG_MID:        0xE9D9BA,
-  BG_BOTTOM:     0xE3CFAB,
+  BG_TOP:        0xEFE2C4,
+  BG_MID:        0xE5D2AC,
+  BG_BOTTOM:     0xD7BE91,
   GOLD_PRIMARY:  0xd4af37,
   GOLD_LIGHT:    0xffea8c,
-  DUST:          0xd4af37, // Slightly darker dust to be visible on cream
+  DUST:          0x8A8176, 
 } as const;
 
 interface GoldParticle {
@@ -49,7 +49,7 @@ export default class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    this.cameras.main.setBackgroundColor('#F2E6CF');
+    this.cameras.main.setBackgroundColor('#EFE2C4');
     this.bgGraphics = this.add.graphics();
     this.drawPremiumBackground(w, h);
 
@@ -166,6 +166,47 @@ export default class GameScene extends Phaser.Scene {
     // Smooth gradient bottom half
     g.fillGradientStyle(COLORS.BG_MID, COLORS.BG_MID, COLORS.BG_BOTTOM, COLORS.BG_BOTTOM, 1, 1, 1, 1);
     g.fillRect(0, h / 2, w, h / 2);
+
+    // Subtle radial light in the center
+    const cx = w / 2;
+    const cy = h * 0.3;
+    const lightSteps = 10;
+    const maxRadius = w * 0.8;
+    for (let i = lightSteps; i >= 0; i--) {
+      const t = i / lightSteps;
+      const radius = maxRadius * t;
+      const alpha = Math.pow(1 - t, 2) * 0.03; // Very soft
+      g.fillStyle(0xFFFFFF, alpha);
+      g.fillEllipse(cx, cy, radius, radius * 1.2);
+    }
+
+    // Extremely light paper texture (low-alpha noise dots)
+    g.fillStyle(0x000000, 0.015);
+    const dotCount = Math.floor((w * h) / 400); // Sparse dots
+    for (let i = 0; i < dotCount; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      g.fillRect(x, y, 1, 1);
+    }
+    g.fillStyle(0xFFFFFF, 0.02);
+    for (let i = 0; i < dotCount / 2; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      g.fillRect(x, y, 1, 1);
+    }
+
+    // Very soft vignette (5-8%)
+    const vignetteAlpha = 0.06;
+    const vW = w * 0.15;
+    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, vignetteAlpha, 0, vignetteAlpha, 0);
+    g.fillRect(0, 0, vW, h);
+    
+    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, vignetteAlpha, 0, vignetteAlpha);
+    g.fillRect(w - vW, 0, vW, h);
+
+    const vH = h * 0.15;
+    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, vignetteAlpha, vignetteAlpha);
+    g.fillRect(0, h - vH, w, vH);
   }
 
   private initDustParticles(w: number, h: number) {
