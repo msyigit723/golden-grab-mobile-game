@@ -45,25 +45,23 @@ export default function GameUI({}: GameUIProps) {
       }}
     >
       {/* ── Premium Header (Pointer Events None) ── */}
-      <div className="w-full flex justify-center mt-8">
-        <div className="relative w-[280px] max-w-[62%] h-[50px] rounded-xl overflow-visible isolate">
-          {/* Subtle gold glow behind card */}
-          <div className="absolute -inset-1.5 bg-[#c99b2b] rounded-xl opacity-[0.035] -z-10 blur-sm"></div>
-          {/* Card shadow */}
-          <div className="absolute top-[2px] left-[1px] right-[-1px] bottom-[-2px] bg-black/25 rounded-xl -z-10"></div>
+      <div className="w-full flex justify-center mt-2">
+        <div className="relative w-[300px] max-w-[70%] h-[54px] rounded-[16px] overflow-visible isolate">
+           {/* Card shadow */}
+          <div className="absolute top-[3px] left-[0px] right-[0px] bottom-[-3px] bg-black/10 rounded-[16px] -z-10 blur-[2px]"></div>
           
           {/* Card background */}
-          <div className="absolute inset-0 bg-[#151515] opacity-85 rounded-xl border border-[#c99b2b]/35 flex flex-col items-center justify-center pt-1.5">
+          <div className="absolute inset-0 bg-[#FCF8EE] rounded-[16px] border-[1.5px] border-[#D4C3A3] flex flex-col items-center justify-center pt-1.5 pb-1">
             {/* Inner highlight */}
-            <div className="absolute inset-[1px] border border-[#fff4d0]/10 rounded-[9px] pointer-events-none"></div>
+            <div className="absolute inset-[1px] border border-white/50 rounded-[14px] pointer-events-none"></div>
             
-            <h1 className="text-[#e6c25a] font-bold text-[19px] leading-tight" style={{ fontFamily: '"Playfair Display", "Georgia", serif' }}>
+            <h1 className="text-[#A27A2F] font-bold text-[22px] leading-tight tracking-wide" style={{ fontFamily: '"Playfair Display", "Georgia", serif' }}>
               Golden Güzellik
             </h1>
             
-            <div className="w-1/2 h-[1px] bg-[#c99b2b]/25 my-1"></div>
+            <div className="w-[60%] h-[1px] bg-[#E5D7BD] my-1"></div>
             
-            <p className="text-[#a68520] text-[9px] uppercase tracking-[4px]" style={{ fontFamily: '"Inter", "Helvetica Neue", sans-serif' }}>
+            <p className="text-[#B68E45] text-[10px] uppercase tracking-[4px]" style={{ fontFamily: '"Inter", "Helvetica Neue", sans-serif', fontWeight: 600 }}>
               Altın Hediye Oyunu
             </p>
           </div>

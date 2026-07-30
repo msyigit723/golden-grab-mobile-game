@@ -6,50 +6,65 @@ export class Reel extends Phaser.GameObjects.Container {
 
     const graphics = scene.add.graphics();
 
+    const reelRadius = 24;
+
     // Drop shadow
-    graphics.fillStyle(0x000000, 0.15);
-    graphics.fillCircle(2, 2, 22);
+    graphics.fillStyle(0x000000, 0.12);
+    graphics.fillCircle(0, 5, reelRadius + 1);
 
-    // Outer rim
-    graphics.fillStyle(0xa67c00, 1);
-    graphics.fillCircle(0, 0, 22);
-
-    // Main body
-    graphics.fillStyle(0xd4af37, 1);
-    graphics.fillCircle(0, 0, 20);
-
-    // Inner rim
-    graphics.lineStyle(1.5, 0x8b7324, 0.5);
-    graphics.strokeCircle(0, 0, 16);
-
-    // Vintage Star/Flower Pattern
-    graphics.fillStyle(0xffea8c, 0.9);
-    const starSpikes = 6;
-    const outerR = 12;
-    const innerR = 4;
-    graphics.beginPath();
-    for (let i = 0; i < starSpikes * 2; i++) {
-      const radius = i % 2 === 0 ? outerR : innerR;
-      const angle = (Math.PI / starSpikes) * i;
-      const vx = Math.cos(angle) * radius;
-      const vy = Math.sin(angle) * radius;
-      if (i === 0) graphics.moveTo(vx, vy);
-      else graphics.lineTo(vx, vy);
-    }
-    graphics.closePath();
-    graphics.fillPath();
+    // Outer thick rim
+    graphics.lineStyle(6, 0xD7AB30, 1);
+    graphics.strokeCircle(0, 0, reelRadius - 3);
     
-    // Pattern shadow/outline
-    graphics.lineStyle(1, 0xa67c00, 0.6);
+    // Outer rim highlight
+    graphics.lineStyle(2, 0xF5DC6F, 0.8);
+    graphics.strokeCircle(0, 0, reelRadius - 1);
+
+    // Inner rim shadow
+    graphics.lineStyle(2, 0xA17D23, 1);
+    graphics.strokeCircle(0, 0, reelRadius - 5);
+
+    // The 4 spokes (Cross)
+    graphics.lineStyle(6, 0xD7AB30, 1);
+    
+    // Vertical spoke
+    graphics.beginPath();
+    graphics.moveTo(0, -reelRadius + 4);
+    graphics.lineTo(0, reelRadius - 4);
     graphics.strokePath();
 
-    // Center pin base
-    graphics.fillStyle(0xa67c00, 1);
-    graphics.fillCircle(0, 0, 5);
+    // Horizontal spoke
+    graphics.beginPath();
+    graphics.moveTo(-reelRadius + 4, 0);
+    graphics.lineTo(reelRadius - 4, 0);
+    graphics.strokePath();
+    
+    // Spoke highlights
+    graphics.lineStyle(2, 0xF5DC6F, 0.7);
+    graphics.beginPath();
+    graphics.moveTo(-1, -reelRadius + 4);
+    graphics.lineTo(-1, reelRadius - 4);
+    graphics.strokePath();
+    graphics.beginPath();
+    graphics.moveTo(-reelRadius + 4, -1);
+    graphics.lineTo(reelRadius - 4, -1);
+    graphics.strokePath();
 
-    // Center pin highlight
-    graphics.fillStyle(0xffea8c, 1);
-    graphics.fillCircle(0, 0, 3);
+    // Center Hub Base
+    graphics.fillStyle(0xD7AB30, 1);
+    graphics.fillCircle(0, 0, 8);
+    
+    // Center Hub shadow
+    graphics.lineStyle(2, 0xA17D23, 1);
+    graphics.strokeCircle(0, 0, 8);
+
+    // Center pin hole
+    graphics.fillStyle(0xA17D23, 1);
+    graphics.fillCircle(0, 0, 4);
+
+    // Center pin highlight (the tiny dot)
+    graphics.fillStyle(0xF5DC6F, 1);
+    graphics.fillCircle(1, -1, 1.5);
 
     this.add(graphics);
     scene.add.existing(this);

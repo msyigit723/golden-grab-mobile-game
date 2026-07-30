@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 
-// ── Minimal Premium Rock Colors ──────────────────────────────
 const ROCK_COLORS = {
-  BASE_DARK:      0x615950,
-  BASE_MID:       0x756C62,
-  BASE_LIGHT:     0x8A8176,
-  HIGHLIGHT:      0x9A9186,
-  SHADOW:         0x524B43,
-  CRACK:          0x453E37,
+  BASE_DARK:      0x575556,
+  BASE_MID:       0x6F6D6F,
+  BASE_LIGHT:     0x8B898C,
+  HIGHLIGHT:      0xA5A3A7,
+  SHADOW:         0x3D3C3E,
+  VEIN_GLOW:      0xE0B84D,
+  VEIN_CORE:      0xFFE07C,
 } as const;
 
 export interface IGameObject {
@@ -48,95 +48,115 @@ export class Rock implements IGameObject {
     switch (size) {
       case 'small':
         this.weight = 20;
-        baseRadius = sw * 0.09 / 2;
+        baseRadius = sw * 0.07;
         break;
       case 'medium':
         this.weight = 35;
-        baseRadius = sw * 0.14 / 2;
+        baseRadius = sw * 0.11;
         break;
       case 'large':
         this.weight = 60;
-        baseRadius = sw * 0.20 / 2;
+        baseRadius = sw * 0.16;
         break;
     }
     
     this.radius = baseRadius;
     const g = scene.add.graphics();
-    this.drawPremiumStone(g, this.radius);
+    this.drawFacetedRock(g, this.radius);
     
-    // Add random rotation for variety
-    this.container.angle = Phaser.Math.Between(0, 360);
+    // Add random rotation and subtle scale variance for organic feel
+    this.container.angle = Phaser.Math.Between(-15, 15);
+    this.container.scaleX = Phaser.Math.FloatBetween(0.9, 1.1);
+    this.container.scaleY = Phaser.Math.FloatBetween(0.9, 1.1);
+    
     this.container.add(g);
   }
 
-  private drawPremiumStone(g: Phaser.GameObjects.Graphics, r: number) {
-    // Generate organic irregular polygon points
-    const points = this.generatePolygon(r, 7 + Math.floor(Math.random() * 3));
+  private drawFacetedRock(g: Phaser.GameObjects.Graphics, r: number) {
+    // 1. Generate outer boundary polygon
+    const numPoints = Phaser.Math.Between(7, 9);
+    const outerPoints = this.generatePolygon(r, numPoints);
     
-    // Draw Single Soft Shadow
+    // Draw Drop Shadow
     g.fillStyle(0x000000, 0.12);
     g.beginPath();
-    for (let i = 0; i < points.length; i += 2) {
-      const x = points[i];
-      const y = points[i + 1] + 4; // Shift down slightly
+    for (let i = 0; i < outerPoints.length; i += 2) {
+      const x = outerPoints[i];
+      const y = outerPoints[i + 1] + 6; // Shadow offset
       if (i === 0) g.moveTo(x, y);
       else g.lineTo(x, y);
     }
     g.closePath();
     g.fillPath();
 
-    // Base Stone Background (Mid color)
-    this.fillPoly(g, points, ROCK_COLORS.BASE_MID, 1);
+    // 2. Base dark silhouette
+    this.fillPoly(g, outerPoints, ROCK_COLORS.BASE_DARK, 1);
+    this.strokePoly(g, outerPoints, ROCK_COLORS.SHADOW, 1, 2);
 
-    // Inner Highlight (top-left offset)
-    const highlightPoints = this.scalePolygon(points, 0.85, -r*0.1, -r*0.1);
-    this.fillPoly(g, highlightPoints, ROCK_COLORS.BASE_LIGHT, 1);
+    // 3. Generate inner center points (vertices for facets)
+    const centerPoints = [
+      { x: Phaser.Math.FloatBetween(-r*0.3, r*0.3), y: Phaser.Math.FloatBetween(-r*0.3, r*0.3) },
+      { x: Phaser.Math.FloatBetween(-r*0.4, 0), y: Phaser.Math.FloatBetween(0, r*0.4) },
+      { x: Phaser.Math.FloatBetween(0, r*0.4), y: Phaser.Math.FloatBetween(-r*0.4, 0) }
+    ];
     
-    // Darker Core (bottom-right offset)
-    const shadowPoints = this.scalePolygon(points, 0.75, r*0.1, r*0.1);
-    this.fillPoly(g, shadowPoints, ROCK_COLORS.BASE_DARK, 1);
+    // Choose one primary center vertex for the main facets
+    const cx = centerPoints[0].x;
+    const cy = centerPoints[0].y;
 
-    // Draw Subtle Cracks and Chips (Strictly inside radius)
-    this.drawStoneDetails(g, r);
-
-    // Edge outline for crispness
-    this.strokePoly(g, points, ROCK_COLORS.SHADOW, 1, 1.5);
-  }
-
-  private drawStoneDetails(g: Phaser.GameObjects.Graphics, r: number) {
-    const numChips = Math.floor(r / 6);
-    
-    for (let i = 0; i < numChips; i++) {
-      const dist = Math.random() * (r * 0.7); // keep safely inside
-      const angle = Math.random() * Math.PI * 2;
-      const cx = Math.cos(angle) * dist;
-      const cy = Math.sin(angle) * dist;
+    // 4. Draw Facets connecting outer edge to center
+    // We will loop through the outer points and build triangles (facets)
+    for (let i = 0; i < numPoints; i++) {
+      const x1 = outerPoints[i * 2];
+      const y1 = outerPoints[i * 2 + 1];
       
-      const isCrack = Math.random() > 0.5;
+      const nextIdx = (i + 1) % numPoints;
+      const x2 = outerPoints[nextIdx * 2];
+      const y2 = outerPoints[nextIdx * 2 + 1];
       
-      if (isCrack) {
-        // Draw small jagged line
-        g.lineStyle(1.5, ROCK_COLORS.CRACK, 0.7);
+      // Determine facet color based on angle to simulate top-down lighting
+      const midY = (y1 + y2 + cy) / 3;
+      
+      let color: number = ROCK_COLORS.BASE_MID;
+      if (midY < -r * 0.2) color = ROCK_COLORS.HIGHLIGHT;
+      else if (midY < 0) color = ROCK_COLORS.BASE_LIGHT;
+      else if (midY > r * 0.3) color = ROCK_COLORS.SHADOW;
+
+      const facetCoords = [x1, y1, x2, y2, cx, cy];
+      
+      // Draw the facet
+      this.fillPoly(g, facetCoords, color, 1);
+      // Subtle inner edge outline for 3D crispness
+      this.strokePoly(g, facetCoords, ROCK_COLORS.SHADOW, 0.4, 1);
+    }
+
+    // 5. Draw Gold Veins (strictly along the inner facet edges)
+    // We trace lines from the outer vertices to the center vertex
+    for (let i = 0; i < numPoints; i++) {
+      // Only add veins to roughly 40% of the edges
+      if (Math.random() > 0.4) {
+        const vx = outerPoints[i * 2];
+        const vy = outerPoints[i * 2 + 1];
+        
+        // Add slight wobble to the vein
+        const midVx = (vx + cx) / 2 + Phaser.Math.FloatBetween(-r*0.1, r*0.1);
+        const midVy = (vy + cy) / 2 + Phaser.Math.FloatBetween(-r*0.1, r*0.1);
+        
+        // Vein Glow
+        g.lineStyle(3, ROCK_COLORS.VEIN_GLOW, 0.6);
         g.beginPath();
         g.moveTo(cx, cy);
-        g.lineTo(cx + (Math.random()-0.5)*r*0.4, cy + (Math.random()-0.5)*r*0.4);
+        g.lineTo(midVx, midVy);
+        g.lineTo(vx, vy);
         g.strokePath();
-        
-        // Very subtle highlight next to crack
-        g.lineStyle(1, ROCK_COLORS.HIGHLIGHT, 0.5);
+
+        // Vein Core
+        g.lineStyle(1.5, ROCK_COLORS.VEIN_CORE, 0.9);
         g.beginPath();
-        g.moveTo(cx + 1, cy + 1);
-        g.lineTo(cx + (Math.random()-0.5)*r*0.4 + 1, cy + (Math.random()-0.5)*r*0.4 + 1);
+        g.moveTo(cx, cy);
+        g.lineTo(midVx, midVy);
+        g.lineTo(vx, vy);
         g.strokePath();
-      } else {
-        // Draw tiny darker polygon chip
-        g.fillStyle(ROCK_COLORS.SHADOW, 0.6);
-        const s = r * 0.15;
-        g.fillTriangle(
-          cx, cy - s,
-          cx + s, cy + s,
-          cx - s, cy + s
-        );
       }
     }
   }
@@ -147,20 +167,11 @@ export class Rock implements IGameObject {
     const points: number[] = [];
     for (let i = 0; i < segments; i++) {
       const angle = (Math.PI * 2 * i) / segments;
-      const variance = Phaser.Math.FloatBetween(0.8, 1.15);
+      const variance = Phaser.Math.FloatBetween(0.75, 1.0); // More irregular
       points.push(Math.cos(angle) * r * variance);
       points.push(Math.sin(angle) * r * variance);
     }
     return points;
-  }
-
-  private scalePolygon(points: number[], scale: number, offsetX: number = 0, offsetY: number = 0): number[] {
-    const scaled: number[] = [];
-    for (let i = 0; i < points.length; i += 2) {
-      scaled.push(points[i] * scale + offsetX);
-      scaled.push(points[i+1] * scale + offsetY);
-    }
-    return scaled;
   }
 
   private fillPoly(g: Phaser.GameObjects.Graphics, coords: number[], color: number, alpha: number) {

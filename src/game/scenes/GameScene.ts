@@ -6,12 +6,12 @@ import { IGameObject } from '../objects/Rock';
 
 // ── Luxury Premium Color Palette ───────────────────────────
 const COLORS = {
-  BG_TOP:        0xEFE2C4,
-  BG_MID:        0xE5D2AC,
-  BG_BOTTOM:     0xD7BE91,
-  GOLD_PRIMARY:  0xd4af37,
-  GOLD_LIGHT:    0xffea8c,
-  DUST:          0x8A8176, 
+  BG_TOP:        0xFBF8EE,
+  BG_MID:        0xF5EEDC,
+  BG_BOTTOM:     0xEBDDBA,
+  GOLD_PRIMARY:  0xCFA867,
+  GOLD_LIGHT:    0xEADDAC,
+  DUST:          0xD4B872,
 } as const;
 
 interface GoldParticle {
@@ -31,8 +31,9 @@ export default class GameScene extends Phaser.Scene {
 
   private bgGraphics!: Phaser.GameObjects.Graphics;
   private dustGraphics!: Phaser.GameObjects.Graphics;
+  private overlayGraphics!: Phaser.GameObjects.Graphics;
 
-  private readonly DUST_COUNT = 15; // Subtle minimal dust
+  private readonly DUST_COUNT = 60;
   private dustParticles: GoldParticle[] = [];
 
   private isGameOver: boolean = false;
@@ -49,12 +50,18 @@ export default class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    this.cameras.main.setBackgroundColor('#EFE2C4');
+    this.cameras.main.setBackgroundColor('#FBF8EE');
     this.bgGraphics = this.add.graphics();
     this.drawPremiumBackground(w, h);
 
     this.dustGraphics = this.add.graphics();
     this.initDustParticles(w, h);
+    
+    // Draw Border on top
+    this.overlayGraphics = this.add.graphics();
+    this.overlayGraphics.setDepth(99);
+    this.overlayGraphics.lineStyle(6, COLORS.GOLD_PRIMARY, 0.8);
+    this.overlayGraphics.strokeRect(3, 3, w - 6, h - 6);
 
     this.spawnSystem = new SpawnSystem();
     this.spawnSystem.create(this); 
@@ -117,6 +124,12 @@ export default class GameScene extends Phaser.Scene {
     this.dustParticles = [];
     this.initDustParticles(w, h);
     
+    if (this.overlayGraphics) {
+      this.overlayGraphics.clear();
+      this.overlayGraphics.lineStyle(6, COLORS.GOLD_PRIMARY, 0.8);
+      this.overlayGraphics.strokeRect(3, 3, w - 6, h - 6);
+    }
+    
     if (this.fadeOverlay) {
       this.fadeOverlay.clear();
       this.fadeOverlay.fillStyle(0x1C1307, this.fadeAlpha);
@@ -159,51 +172,54 @@ export default class GameScene extends Phaser.Scene {
   private drawPremiumBackground(w: number, h: number) {
     const g = this.bgGraphics;
 
-    // Smooth gradient top half
+    // Smooth gradient
     g.fillGradientStyle(COLORS.BG_TOP, COLORS.BG_TOP, COLORS.BG_MID, COLORS.BG_MID, 1, 1, 1, 1);
-    g.fillRect(0, 0, w, h / 2);
-
-    // Smooth gradient bottom half
+    g.fillRect(0, 0, w, h * 0.4);
     g.fillGradientStyle(COLORS.BG_MID, COLORS.BG_MID, COLORS.BG_BOTTOM, COLORS.BG_BOTTOM, 1, 1, 1, 1);
-    g.fillRect(0, h / 2, w, h / 2);
+    g.fillRect(0, h * 0.4, w, h * 0.6);
 
-    // Subtle radial light in the center
+    // Warm radial god rays from the top center
     const cx = w / 2;
-    const cy = h * 0.3;
-    const lightSteps = 10;
-    const maxRadius = w * 0.8;
-    for (let i = lightSteps; i >= 0; i--) {
-      const t = i / lightSteps;
-      const radius = maxRadius * t;
-      const alpha = Math.pow(1 - t, 2) * 0.03; // Very soft
+    const cy = h * 0.08; // hook origin
+    const numRays = 14;
+    g.fillStyle(0xFFFFFF, 0.04);
+    
+    for (let i = 0; i < numRays; i++) {
+      const angle = (Math.PI / numRays) * i; // Semi circle downwards
+      g.beginPath();
+      g.moveTo(cx, cy);
+      // Ray spreads outwards
+      const rayLength = h * 1.2;
+      const spread = 0.15;
+      g.lineTo(cx + Math.cos(angle - spread) * rayLength, cy + Math.sin(angle - spread) * rayLength);
+      g.lineTo(cx + Math.cos(angle + spread) * rayLength, cy + Math.sin(angle + spread) * rayLength);
+      g.closePath();
+      g.fillPath();
+    }
+
+    // Subtle radial light behind hook
+    for (let i = 10; i >= 0; i--) {
+      const t = i / 10;
+      const radius = w * 0.7 * t;
+      const alpha = Math.pow(1 - t, 2) * 0.04; 
       g.fillStyle(0xFFFFFF, alpha);
-      g.fillEllipse(cx, cy, radius, radius * 1.2);
+      g.fillEllipse(cx, cy, radius, radius * 0.8);
     }
 
     // Extremely light paper texture (low-alpha noise dots)
-    g.fillStyle(0x000000, 0.015);
-    const dotCount = Math.floor((w * h) / 400); // Sparse dots
+    g.fillStyle(COLORS.GOLD_PRIMARY, 0.03);
+    const dotCount = Math.floor((w * h) / 300);
     for (let i = 0; i < dotCount; i++) {
-      const x = Math.random() * w;
-      const y = Math.random() * h;
-      g.fillRect(x, y, 1, 1);
-    }
-    g.fillStyle(0xFFFFFF, 0.02);
-    for (let i = 0; i < dotCount / 2; i++) {
-      const x = Math.random() * w;
-      const y = Math.random() * h;
-      g.fillRect(x, y, 1, 1);
+      g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
     }
 
-    // Very soft vignette (5-8%)
-    const vignetteAlpha = 0.06;
+    // Very soft vignette
+    const vignetteAlpha = 0.05;
     const vW = w * 0.15;
     g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, vignetteAlpha, 0, vignetteAlpha, 0);
     g.fillRect(0, 0, vW, h);
-    
     g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, vignetteAlpha, 0, vignetteAlpha);
     g.fillRect(w - vW, 0, vW, h);
-
     const vH = h * 0.15;
     g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, vignetteAlpha, vignetteAlpha);
     g.fillRect(0, h - vH, w, vH);

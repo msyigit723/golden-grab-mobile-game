@@ -6,30 +6,31 @@ interface ObjectData {
   id: string;
   type: 'rock' | 'giftbox';
   size: 'small' | 'medium' | 'large';
-  style?: 'pink' | 'champagne' | 'ivory' | 'navy' | 'black'; 
+  style?: 'pink' | 'white' | 'black'; 
 }
 
 export class SpawnSystem {
   private objects: IGameObject[] = [];
 
   private readonly boxConfig: ObjectData[] = [
-    { id: 'box_1', type: 'giftbox', size: 'large', style: 'navy' },
-    { id: 'box_2', type: 'giftbox', size: 'medium', style: 'champagne' },
-    { id: 'box_3', type: 'giftbox', size: 'small', style: 'ivory' },
-    { id: 'box_4', type: 'giftbox', size: 'medium', style: 'pink' },
+    { id: 'box_1', type: 'giftbox', size: 'medium', style: 'pink' }, // Mid-left
+    { id: 'box_2', type: 'giftbox', size: 'medium', style: 'white' }, // Mid-center
+    { id: 'box_3', type: 'giftbox', size: 'large', style: 'black' }, // Bottom-left
+    { id: 'box_4', type: 'giftbox', size: 'small', style: 'pink' },  // Bottom-right
   ];
 
   private readonly rockConfig: ObjectData[] = [
     { id: 'rock_1', type: 'rock', size: 'large' },
     { id: 'rock_2', type: 'rock', size: 'large' },
     { id: 'rock_3', type: 'rock', size: 'large' },
-    { id: 'rock_4', type: 'rock', size: 'medium' },
+    { id: 'rock_4', type: 'rock', size: 'large' },
     { id: 'rock_5', type: 'rock', size: 'medium' },
     { id: 'rock_6', type: 'rock', size: 'medium' },
-    { id: 'rock_7', type: 'rock', size: 'small' },
+    { id: 'rock_7', type: 'rock', size: 'medium' },
     { id: 'rock_8', type: 'rock', size: 'small' },
     { id: 'rock_9', type: 'rock', size: 'small' },
     { id: 'rock_10', type: 'rock', size: 'small' },
+    { id: 'rock_11', type: 'rock', size: 'small' },
   ];
 
   public rebuild(scene: Phaser.Scene) {
@@ -41,83 +42,43 @@ export class SpawnSystem {
     const w = scene.scale.width;
     const h = scene.scale.height;
     
-    // Boxes should be mostly in the lower half
-    const boxMinY = h * 0.55;
-    const boxMaxY = h * 0.90;
-    const boxMinX = w * 0.15;
-    const boxMaxX = w * 0.85;
+    // Y-ranges to strictly match the reference image composition
+    const midYMin = h * 0.55;
+    const midYMax = h * 0.70;
+    
+    const botYMin = h * 0.75;
+    const botYMax = h * 0.95;
 
-    // 1. Spawn Boxes First
-    for (const data of this.boxConfig) {
-      const box = this.spawnItem(scene, data, boxMinX, boxMaxX, boxMinY, boxMaxY, w * 0.15);
-      if (box) this.objects.push(box);
-    }
+    // 1. Spawn Boxes 
+    // Pink (mid-left)
+    const b1 = this.spawnItem(scene, this.boxConfig[0], w * 0.2, w * 0.35, midYMin, midYMax, w * 0.15);
+    if (b1) this.objects.push(b1);
+    
+    // White (mid-center)
+    const b2 = this.spawnItem(scene, this.boxConfig[1], w * 0.45, w * 0.55, midYMin, midYMax, w * 0.15);
+    if (b2) this.objects.push(b2);
+    
+    // Black (bottom-left)
+    const b3 = this.spawnItem(scene, this.boxConfig[2], w * 0.15, w * 0.3, botYMin, botYMax, w * 0.15);
+    if (b3) this.objects.push(b3);
 
-    // 2. Spawn specific blocking rocks for some boxes (not all, to leave natural paths)
-    const hookX = w / 2;
-    const hookY = h * 0.08;
+    // Pink (bottom-right)
+    const b4 = this.spawnItem(scene, this.boxConfig[3], w * 0.7, w * 0.85, botYMin, botYMax, w * 0.15);
+    if (b4) this.objects.push(b4);
+
+    // 2. Spawn Rocks Strategically around them
+    
+    // We want rocks to scatter organically but mostly in the lower half
     let rockIndex = 0;
-    
-    let boxesToCover = 2; // Only intentionally cover 2 boxes to leave others open/natural
-    
-    for (const box of this.objects) {
-      if (box.type !== 'giftbox' || boxesToCover <= 0) continue;
-      
-      if (rockIndex < this.rockConfig.length) {
-        // Find a medium or large rock to block
-        let rIdx = rockIndex;
-        while (rIdx < this.rockConfig.length && this.rockConfig[rIdx].size === 'small') rIdx++;
-        if (rIdx >= this.rockConfig.length) rIdx = rockIndex; // Fallback
-        
-        const rockData = this.rockConfig[rIdx];
-        // Swap to keep array contiguous
-        const temp = this.rockConfig[rockIndex];
-        this.rockConfig[rockIndex] = this.rockConfig[rIdx];
-        this.rockConfig[rIdx] = temp;
-        rockIndex++;
-        
-        const dx = box.position.x - hookX;
-        const dy = box.position.y - hookY;
-        const dist = Math.sqrt(dx*dx + dy*dy);
-        const nx = dx / dist;
-        const ny = dy / dist;
-
-        const rSize = w * (rockData.size === 'large' ? 0.20 : rockData.size === 'medium' ? 0.14 : 0.09) / 2;
-        const bSize = box.radius;
-        
-        // 25-35% covered -> Pull back further so they overlap less
-        const pullBack = (rSize + bSize) * 0.80; 
-        
-        const jitterX = Phaser.Math.Between(-w * 0.05, w * 0.05);
-
-        const rockX = box.position.x - (nx * pullBack) + jitterX;
-        const rockY = box.position.y - (ny * pullBack);
-
-        const rock = new Rock(scene, rockData.id, rockX, rockY, rockData.size);
-        this.objects.push(rock);
-        boxesToCover--;
-      }
-    }
-
-    // 3. Spawn remaining rocks strategically
-    // Upper 25%: No rocks (Starts at 0.25)
-    // Upper middle (0.25 - 0.45): Few small rocks
-    // Middle (0.45 - 0.70): Medium rocks
-    // Bottom (0.70 - 0.95): Largest rocks
     
     while (rockIndex < this.rockConfig.length) {
       const rockData = this.rockConfig[rockIndex++];
-      let minY = h * 0.25;
+      let minY = h * 0.45; // No rocks above 45% (hook territory)
       let maxY = h * 0.95;
       
-      if (rockData.size === 'small') {
-        minY = h * 0.25;
-        maxY = h * 0.45;
-      } else if (rockData.size === 'medium') {
-        minY = h * 0.45;
-        maxY = h * 0.70;
-      } else if (rockData.size === 'large') {
-        minY = h * 0.70;
+      // Push large rocks generally lower
+      if (rockData.size === 'large') {
+        minY = h * 0.65;
         maxY = h * 0.95;
       }
 
@@ -142,8 +103,8 @@ export class SpawnSystem {
       x = Phaser.Math.Between(minX, maxX);
       y = Phaser.Math.Between(minY, maxY);
       
-      // Avoid center if it's a box
-      if (data.type === 'giftbox') {
+      // Avoid center if it's a box (but white box is allowed in center)
+      if (data.type === 'giftbox' && data.style !== 'white') {
         const centerDist = Math.abs(x - scene.scale.width / 2);
         if (centerDist < scene.scale.width * 0.15) {
           attempts++;
@@ -156,7 +117,9 @@ export class SpawnSystem {
         const dx = existing.position.x - x;
         const dy = existing.position.y - y;
         const dist = Math.sqrt(dx*dx + dy*dy);
-        if (dist < existing.radius + testRadius) {
+        
+        // We can allow slight visual overlap for 3D depth, but keep centers apart
+        if (dist < existing.radius * 0.85 + testRadius * 0.85) {
           overlap = true;
           break;
         }

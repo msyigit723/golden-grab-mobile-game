@@ -1,46 +1,35 @@
 import Phaser from 'phaser';
 import { IGameObject } from './Rock';
 
-// ── Boutique Gift Box Palettes ────────────────────────
 const BOX_STYLES = {
   pink: {
-    body:        0xF5E6E8, // Soft Pink
-    bodyDark:    0xEADDDF,
-    lid:         0xFAF0F1,
-    ribbon:      0xD4AF37, // Gold
-    ribbonDark:  0xB5952F,
+    front:       0xF8AFB7,
+    side:        0xE697A1,
+    top:         0xFFCDD3,
+    ribbonFront: 0xE8A98E, 
+    ribbonSide:  0xCD9078,
+    ribbonTop:   0xFFC1A8,
+    bow:         0xE8A98E,
     shadow:      0xE0CFD2,
   },
-  champagne: {
-    body:        0xF2EAD3, // Champagne
-    bodyDark:    0xE6DEC5,
-    lid:         0xF7F1DF,
-    ribbon:      0xFFFFFF, // White
-    ribbonDark:  0xEAEAEA,
+  white: {
+    front:       0xF4F5F0,
+    side:        0xE2E3DF,
+    top:         0xFFFFFF,
+    ribbonFront: 0xD6A32F,
+    ribbonSide:  0xB3841D,
+    ribbonTop:   0xF0C04F,
+    bow:         0xD6A32F,
     shadow:      0xDFD6BD,
   },
-  ivory: {
-    body:        0xFDFBF7, // Ivory
-    bodyDark:    0xF0EFEA,
-    lid:         0xFFFFFF,
-    ribbon:      0xD4AF37, // Gold
-    ribbonDark:  0xB5952F,
-    shadow:      0xE6E3DD,
-  },
-  navy: {
-    body:        0x1C2841, // Deep Navy
-    bodyDark:    0x151E32,
-    lid:         0x212E4A,
-    ribbon:      0xF2EAD3, // Champagne
-    ribbonDark:  0xDECFA8,
-    shadow:      0x111928,
-  },
   black: {
-    body:        0x222222, // Matte Black
-    bodyDark:    0x191919,
-    lid:         0x2A2A2A,
-    ribbon:      0xD4AF37, // Gold
-    ribbonDark:  0xB5952F,
+    front:       0x2E302F,
+    side:        0x202120,
+    top:         0x3F4140,
+    ribbonFront: 0xD6A32F,
+    ribbonSide:  0xB3841D,
+    ribbonTop:   0xF0C04F,
+    bow:         0xD6A32F,
     shadow:      0x111111,
   }
 } as const;
@@ -60,7 +49,7 @@ export class GiftBox implements IGameObject {
     x: number,
     y: number,
     size: 'small' | 'medium' | 'large',
-    style: 'pink' | 'champagne' | 'ivory' | 'navy' | 'black'
+    style: 'pink' | 'white' | 'black' | 'champagne' | 'ivory' | 'navy'
   ) {
     this.id = id;
     this.size = size;
@@ -69,15 +58,20 @@ export class GiftBox implements IGameObject {
     this.container = scene.add.container(x, y);
     const g = scene.add.graphics();
     
-    // Fallback if style is missing (TypeScript protects this, but just in case)
-    const colors = BOX_STYLES[style] || BOX_STYLES.pink;
+    // Map previous style names to the core 3 requested by the image
+    let mappedStyle: 'pink' | 'white' | 'black' = 'pink';
+    if (style === 'black') mappedStyle = 'black';
+    if (style === 'white' || style === 'champagne' || style === 'ivory') mappedStyle = 'white';
+    if (style === 'navy') mappedStyle = 'black'; // Fallback
+    
+    const colors = BOX_STYLES[mappedStyle];
 
     const sw = scene.scale.width;
     let scaleRatio = 1;
     switch (size) {
       case 'small':
         this.weight = 15;
-        scaleRatio = 0.8;
+        scaleRatio = 0.85;
         break;
       case 'medium':
         this.weight = 25;
@@ -89,86 +83,134 @@ export class GiftBox implements IGameObject {
         break;
     }
     
-    // Better proportions: slightly wider and shorter for a boutique look
-    const boxW = sw * 0.16 * scaleRatio;
-    const boxH = boxW * 0.75; 
-    const lidH = boxH * 0.25;
-    this.radius = Math.max(boxW, boxH) / 2;
-
-    const halfW = boxW / 2;
-    const halfH = boxH / 2;
+    // 3D Box Dimensions (Isometric-ish projection)
+    const bw = sw * 0.16 * scaleRatio;
+    this.radius = bw * 0.7; // Collision radius roughly matches bounding box
     
-    // Thinner, elegant ribbon
-    const ribbonW = Math.max(4, boxW * 0.08); 
-    const halfRibbon = ribbonW / 2;
-
+    const sideW = bw * 0.45; // Width of the right side face
+    const topH = bw * 0.4; // Height of the top face
+    const boxH = bw * 0.75; // Height of the front face
+    
+    // Anchor center is the middle of the front face
+    
     // ── Drop Shadow ─────────────────────────────────────────
-    g.fillStyle(0x000000, 0.12);
-    g.fillRoundedRect(-halfW + 2, -halfH + 4, boxW, boxH, 2);
+    g.fillStyle(0x000000, 0.15);
+    g.beginPath();
+    g.moveTo(-bw/2 - 5, boxH/2 + 5);
+    g.lineTo(bw/2 - 5, boxH/2 + 5);
+    g.lineTo(bw/2 + sideW - 5, boxH/2 - topH + 5);
+    g.lineTo(-bw/2 + sideW - 5, boxH/2 - topH + 5);
+    g.closePath();
+    g.fillPath();
 
     // ── Box Body ────────────────────────────────────────────
-    const bodyTop = -halfH + lidH;
-    const bodyH = boxH - lidH;
-    const cornerRadius = 3;
-
-    // Base Fill
-    g.fillStyle(colors.body, 1);
-    g.fillRoundedRect(-halfW, bodyTop, boxW, bodyH, { tl: 0, tr: 0, bl: cornerRadius, br: cornerRadius });
-
-    // Very subtle gradient/darker bottom edge (max 10% variance)
-    g.fillGradientStyle(colors.body, colors.body, colors.bodyDark, colors.bodyDark, 1, 1, 1, 1);
-    g.fillRoundedRect(-halfW, bodyTop, boxW, bodyH, { tl: 0, tr: 0, bl: cornerRadius, br: cornerRadius });
-
-    // ── Lid ───────────────────────────────────────────────
-    const lidOverhang = 2; // Subtle overhang
-    const lidW = boxW + lidOverhang * 2;
-    const lidLeft = -halfW - lidOverhang;
-
-    g.fillStyle(colors.lid, 1);
-    g.fillRoundedRect(lidLeft, -halfH, lidW, lidH, { tl: cornerRadius, tr: cornerRadius, bl: 0, br: 0 });
-
-    // Lid bottom shadow line
-    g.lineStyle(1, colors.shadow, 0.5);
-    g.beginPath();
-    g.moveTo(lidLeft, -halfH + lidH);
-    g.lineTo(lidLeft + lidW, -halfH + lidH);
-    g.strokePath();
-
-    // ── Vertical Ribbon ───────────────────────────────────
-    g.fillStyle(colors.ribbon, 1);
-    g.fillRect(-halfRibbon, -halfH, ribbonW, boxH);
     
-    // Subtle shadow on ribbon left edge
-    g.fillStyle(colors.ribbonDark, 0.3);
-    g.fillRect(-halfRibbon, -halfH, 1, boxH);
+    // Front Face
+    g.fillStyle(colors.front, 1);
+    g.fillRect(-bw/2, -boxH/2, bw, boxH);
+    
+    // Side Face (Right)
+    g.fillStyle(colors.side, 1);
+    g.beginPath();
+    g.moveTo(bw/2, -boxH/2);
+    g.lineTo(bw/2 + sideW, -boxH/2 - topH);
+    g.lineTo(bw/2 + sideW, boxH/2 - topH);
+    g.lineTo(bw/2, boxH/2);
+    g.closePath();
+    g.fillPath();
+    
+    // Top Face (Lid Base)
+    g.fillStyle(colors.top, 1);
+    g.beginPath();
+    g.moveTo(-bw/2, -boxH/2);
+    g.lineTo(bw/2, -boxH/2);
+    g.lineTo(bw/2 + sideW, -boxH/2 - topH);
+    g.lineTo(-bw/2 + sideW, -boxH/2 - topH);
+    g.closePath();
+    g.fillPath();
+    
+    // ── Ribbons ─────────────────────────────────────────────
+    const rW = bw * 0.15; // Ribbon width
+    const rHW = rW / 2;
+    
+    // Front Vertical Ribbon
+    g.fillStyle(colors.ribbonFront, 1);
+    g.fillRect(-rHW, -boxH/2, rW, boxH);
+    
+    // Front Horizontal Ribbon
+    g.fillRect(-bw/2, -rHW, bw, rW);
+    
+    // Top Vertical Ribbon (Perspective)
+    g.fillStyle(colors.ribbonTop, 1);
+    g.beginPath();
+    g.moveTo(-rHW, -boxH/2);
+    g.lineTo(rHW, -boxH/2);
+    g.lineTo(rHW + sideW, -boxH/2 - topH);
+    g.lineTo(-rHW + sideW, -boxH/2 - topH);
+    g.closePath();
+    g.fillPath();
 
-    // ── Horizontal Ribbon ─────────────────────────────────
-    const hRibbonY = bodyTop - halfRibbon;
-    g.fillStyle(colors.ribbon, 1);
-    g.fillRect(-halfW, hRibbonY, boxW, ribbonW);
+    // Top Horizontal Ribbon (Perspective)
+    g.beginPath();
+    g.moveTo(-bw/2 + sideW/2 - rHW, -boxH/2 - topH/2);
+    g.lineTo(bw/2 + sideW/2 - rHW, -boxH/2 - topH/2);
+    g.lineTo(bw/2 + sideW/2 + rHW, -boxH/2 - topH/2);
+    g.lineTo(-bw/2 + sideW/2 + rHW, -boxH/2 - topH/2);
+    g.closePath();
+    g.fillPath();
+    
+    // Side Horizontal Ribbon
+    g.fillStyle(colors.ribbonSide, 1);
+    g.beginPath();
+    g.moveTo(bw/2, -rHW);
+    g.lineTo(bw/2 + sideW, -topH - rHW);
+    g.lineTo(bw/2 + sideW, -topH + rHW);
+    g.lineTo(bw/2, rHW);
+    g.closePath();
+    g.fillPath();
 
-    g.fillStyle(colors.ribbonDark, 0.3);
-    g.fillRect(-halfW, hRibbonY + ribbonW - 1, boxW, 1);
+    // ── Outline / Definition Lines ──────────────────────────
+    g.lineStyle(1, 0x000000, 0.08);
+    // Left edge
+    g.beginPath(); g.moveTo(-bw/2, -boxH/2); g.lineTo(-bw/2, boxH/2); g.strokePath();
+    // Bottom edge
+    g.beginPath(); g.moveTo(-bw/2, boxH/2); g.lineTo(bw/2, boxH/2); g.strokePath();
+    // Right edge
+    g.beginPath(); g.moveTo(bw/2, boxH/2); g.lineTo(bw/2, -boxH/2); g.strokePath();
+    // Inner vertical corner
+    g.beginPath(); g.moveTo(bw/2, -boxH/2); g.lineTo(bw/2 + sideW, -boxH/2 - topH); g.strokePath();
+    // Inner horizontal corner
+    g.beginPath(); g.moveTo(bw/2, -boxH/2); g.lineTo(-bw/2, -boxH/2); g.strokePath();
+    
+    // ── Bow (Looped 3D style) ───────────────────────────────
+    // Bow is placed slightly above the center of the top face
+    const bowX = sideW/2;
+    const bowY = -boxH/2 - topH/2;
+    
+    // Bow Shadow
+    g.fillStyle(0x000000, 0.1);
+    g.fillEllipse(bowX, bowY + 2, rW * 2.5, rW * 1.5);
+    
+    // Back loop (Left)
+    g.fillStyle(colors.ribbonSide, 1);
+    g.fillEllipse(bowX - rW, bowY - 2, rW * 1.8, rW * 1.2);
+    // Back loop (Right)
+    g.fillEllipse(bowX + rW, bowY - 4, rW * 1.8, rW * 1.2);
 
-    // ── Bow (Elegant, thin, minimal) ──────────────────────
-    const bowCenterY = -halfH - 1;
-    const bowLoopW = Math.max(10, boxW * 0.18);
-    const bowLoopH = Math.max(6, boxH * 0.12);
+    // Front loop (Left)
+    g.fillStyle(colors.bow, 1);
+    g.fillEllipse(bowX - rW*0.8, bowY, rW * 1.6, rW * 1.4);
+    // Front loop (Right)
+    g.fillEllipse(bowX + rW*0.8, bowY - 2, rW * 1.6, rW * 1.4);
+    
+    // Bow Knot
+    g.fillStyle(colors.ribbonTop, 1);
+    g.fillCircle(bowX, bowY, rW * 0.7);
 
-    // Left bow loop
-    g.lineStyle(1.5, colors.ribbon, 1);
-    g.strokeEllipse(-bowLoopW * 0.5, bowCenterY, bowLoopW, bowLoopH);
-
-    // Right bow loop
-    g.strokeEllipse(bowLoopW * 0.5, bowCenterY, bowLoopW, bowLoopH);
-
-    // Bow center knot
-    g.fillStyle(colors.ribbon, 1);
-    g.fillEllipse(0, bowCenterY, ribbonW * 0.8, ribbonW * 0.6);
-
-    // Subtle edge outline to separate from background
-    g.lineStyle(0.5, colors.shadow, 0.2);
-    g.strokeRoundedRect(-halfW, -halfH, boxW, boxH, cornerRadius);
+    // Inner details on loops (to make it look hollow/folded)
+    g.lineStyle(1.5, colors.ribbonSide, 0.8);
+    g.strokeEllipse(bowX - rW*0.8, bowY, rW * 0.8, rW * 0.4);
+    g.strokeEllipse(bowX + rW*0.8, bowY - 2, rW * 0.8, rW * 0.4);
 
     this.container.add(g);
   }

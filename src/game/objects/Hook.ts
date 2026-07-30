@@ -1,168 +1,185 @@
 import Phaser from 'phaser';
 
-// ── Hook Color Palette ────────────────────────────────────
 const HOOK_COLORS = {
-  GOLD_BASE:     0xD4AF37, // Rich Gold
-  GOLD_LIGHT:    0xFFEA8C, // Bright Gold
-  GOLD_CREAM:    0xFFF9E6, // Specular Highlight
-  GOLD_DARK:     0xA67C00, // Deep Gold
-  GOLD_SHADOW:   0x3E2A14, // Warm dark shadow
-  RING_DARK:     0x2E1E0F, // Very dark ring
-  BLACK:         0x1C1307,
+  GOLD_BASE:      0xD4A936, // Base mid-tone gold
+  GOLD_HIGHLIGHT: 0xEECD69, // Bright highlight for left/top facets
+  GOLD_SHADOW:    0xAB8221, // Shadow for right/bottom facets
+  GOLD_OUTLINE:   0x8A6615, // Thin crisp outline
 } as const;
 
 export class Hook extends Phaser.GameObjects.Container {
-  constructor(scene: Phaser.Scene) {
-    super(scene, 0, 0);
+  constructor(scene: Phaser.Scene, x: number = 0, y: number = 0) {
+    super(scene, x, y);
 
     const g = scene.add.graphics();
 
-    // ── Connection Ring ──────────────────────────────────
-    // Ring shadow
-    g.lineStyle(5, HOOK_COLORS.RING_DARK, 0.6);
-    g.strokeCircle(0, -20, 8);
+    // ── Center Stem (Geometric) ────────────────────────────────────────────
+    
+    // Stem shadow
+    g.fillStyle(0x000000, 0.12);
+    g.fillRoundedRect(-3, -13, 14, 28, 2);
 
-    // Ring body
-    g.lineStyle(3.5, HOOK_COLORS.GOLD_BASE, 1);
-    g.strokeCircle(0, -20, 8);
-
-    // Ring specular highlight (top-left arc)
-    g.lineStyle(1.5, HOOK_COLORS.GOLD_LIGHT, 0.8);
+    // Stem Left Facet (Highlight)
+    g.fillStyle(HOOK_COLORS.GOLD_HIGHLIGHT, 1);
     g.beginPath();
-    g.arc(0, -20, 8, -Math.PI * 0.8, -Math.PI * 0.2, false);
-    g.strokePath();
+    g.moveTo(-6, -14);
+    g.lineTo(0, -14);
+    g.lineTo(0, 10);
+    g.lineTo(-6, 10);
+    g.closePath();
+    g.fillPath();
 
-    // ── Stem ────────────────────────────────────────────
-    // Clean stem shadow
-    g.fillStyle(0x000000, 0.15);
-    g.fillRoundedRect(-3, -11, 12, 24, 2);
-
-    // Stem base
-    g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);
-    g.fillRoundedRect(-6, -14, 12, 24, 2);
-
-    // Stem left highlight
-    g.fillStyle(HOOK_COLORS.GOLD_LIGHT, 0.6);
-    g.fillRect(-6, -13, 3, 20);
-
-    // Stem right shadow
-    g.fillStyle(HOOK_COLORS.GOLD_DARK, 0.5);
-    g.fillRect(3, -13, 3, 20);
-
-    // Stem center specular
-    g.fillStyle(HOOK_COLORS.GOLD_CREAM, 0.2);
-    g.fillRect(-2, -12, 2, 16);
-
-    // Stem outline
-    g.lineStyle(0.8, HOOK_COLORS.GOLD_DARK, 0.35);
+    // Stem Right Facet (Shadow)
+    g.fillStyle(HOOK_COLORS.GOLD_SHADOW, 1);
+    g.beginPath();
+    g.moveTo(0, -14);
+    g.lineTo(6, -14);
+    g.lineTo(6, 10);
+    g.lineTo(0, 10);
+    g.closePath();
+    g.fillPath();
+    
+    // Stem Outer Line
+    g.lineStyle(1.5, HOOK_COLORS.GOLD_OUTLINE, 1);
     g.strokeRoundedRect(-6, -14, 12, 24, 2);
 
-    // ── Left Claw ───────────────────────────────────────
-    // Clean claw shadow
-    g.fillStyle(0x000000, 0.15);
-    this.drawClaw(g, 2, true);
-
-    // Claw body
-    g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);
-    this.drawClaw(g, 0, true);
-
-    // Claw inner dark face
-    g.fillStyle(HOOK_COLORS.GOLD_DARK, 0.5);
+    // ── Top Loop (Ring) ────────────────────────────────────────────
+    
+    // Loop Base
+    g.lineStyle(4, HOOK_COLORS.GOLD_BASE, 1);
     g.beginPath();
-    g.moveTo(-4, 6);
-    g.lineTo(-14, 14);
-    g.lineTo(-16, 24);
-    g.lineTo(-12, 26);
-    g.lineTo(-8, 18);
-    g.lineTo(-4, 10);
-    g.closePath();
-    g.fillPath();
-
-    // Claw outer highlight
-    g.lineStyle(1, HOOK_COLORS.GOLD_LIGHT, 0.6);
-    g.beginPath();
-    g.moveTo(-24, 12);
-    g.lineTo(-28, 26);
-    g.lineTo(-18, 34);
+    g.arc(0, -18, 6, 0, Math.PI * 2);
     g.strokePath();
 
-    // Claw edge outline
-    g.lineStyle(1, HOOK_COLORS.GOLD_DARK, 0.4);
-    this.strokeClaw(g, true);
-
-    // ── Right Claw ──────────────────────────────────────
-    // Clean claw shadow
-    g.fillStyle(0x000000, 0.15);
-    this.drawClaw(g, 2, false);
-
-    // Claw body
-    g.fillStyle(HOOK_COLORS.GOLD_BASE, 1);
-    this.drawClaw(g, 0, false);
-
-    // Claw inner dark face
-    g.fillStyle(HOOK_COLORS.GOLD_DARK, 0.5);
+    // Loop Highlight (inner top left)
+    g.lineStyle(1.5, HOOK_COLORS.GOLD_HIGHLIGHT, 1);
     g.beginPath();
-    g.moveTo(4, 6);
-    g.lineTo(14, 14);
-    g.lineTo(16, 24);
-    g.lineTo(12, 26);
-    g.lineTo(8, 18);
-    g.lineTo(4, 10);
-    g.closePath();
-    g.fillPath();
-
-    // Claw outer highlight
-    g.lineStyle(1, HOOK_COLORS.GOLD_LIGHT, 0.6);
-    g.beginPath();
-    g.moveTo(24, 12);
-    g.lineTo(28, 26);
-    g.lineTo(18, 34);
+    g.arc(0, -18, 5, Math.PI, Math.PI * 1.5);
     g.strokePath();
 
-    // Claw edge outline
-    g.lineStyle(1, HOOK_COLORS.GOLD_DARK, 0.4);
-    this.strokeClaw(g, false);
+    // Loop Outline
+    g.lineStyle(1, HOOK_COLORS.GOLD_OUTLINE, 1);
+    g.beginPath();
+    g.arc(0, -18, 8, 0, Math.PI * 2);
+    g.strokePath();
+    g.beginPath();
+    g.arc(0, -18, 4, 0, Math.PI * 2);
+    g.strokePath();
 
-    // ── Claw Tips (premium metallic highlight) ──────────
-    // Left tip
-    g.fillStyle(HOOK_COLORS.GOLD_CREAM, 0.8);
-    g.fillTriangle(-27, 27, -20, 35, -17, 27);
-    g.fillStyle(HOOK_COLORS.GOLD_LIGHT, 0.5);
-    g.fillTriangle(-26, 28, -21, 33, -19, 28);
+    // ── Left Claw (Geometric Facets) ───────────────────────────────────────
+    
+    // Left Claw Shadow
+    g.fillStyle(0x000000, 0.12);
+    this.drawGeometricClaw(g, 2, true, 0x000000);
 
-    // Right tip
-    g.fillStyle(HOOK_COLORS.GOLD_CREAM, 0.8);
-    g.fillTriangle(27, 27, 20, 35, 17, 27);
-    g.fillStyle(HOOK_COLORS.GOLD_LIGHT, 0.5);
-    g.fillTriangle(26, 28, 21, 33, 19, 28);
+    // Left Claw Base Drawing
+    this.drawGeometricClaw(g, 0, true, HOOK_COLORS.GOLD_BASE);
+    
+    // Left Claw Highlights & Shadows (Facet Overlays)
+    this.drawGeometricClawFacets(g, true);
+
+    // Left Claw Outline
+    g.lineStyle(1.5, HOOK_COLORS.GOLD_OUTLINE, 1);
+    this.drawGeometricClaw(g, 0, true, null);
+
+    // ── Right Claw (Geometric Facets) ──────────────────────────────────────
+    
+    // Right Claw Shadow
+    g.fillStyle(0x000000, 0.12);
+    this.drawGeometricClaw(g, 2, false, 0x000000);
+
+    // Right Claw Base Drawing
+    this.drawGeometricClaw(g, 0, false, HOOK_COLORS.GOLD_BASE);
+    
+    // Right Claw Highlights & Shadows (Facet Overlays)
+    this.drawGeometricClawFacets(g, false);
+
+    // Right Claw Outline
+    g.lineStyle(1.5, HOOK_COLORS.GOLD_OUTLINE, 1);
+    this.drawGeometricClaw(g, 0, false, null);
 
     this.add(g);
-    scene.add.existing(this);
   }
 
-  private drawClaw(g: Phaser.GameObjects.Graphics, offset: number, isLeft: boolean) {
-    const sign = isLeft ? -1 : 1;
+  // Draw the base shape of the geometric claw
+  private drawGeometricClaw(g: Phaser.GameObjects.Graphics, offsetY: number, isLeft: boolean, fillColor: number | null) {
+    const m = isLeft ? -1 : 1;
     g.beginPath();
-    g.moveTo(sign * 4 + offset, 2 + Math.abs(offset));
-    g.lineTo(sign * 24 + offset, 12 + Math.abs(offset));
-    g.lineTo(sign * 28 + offset, 26 + Math.abs(offset));
-    g.lineTo(sign * 18 + offset, 34 + Math.abs(offset));
-    g.lineTo(sign * 12 + offset, 26 + Math.abs(offset));
-    g.lineTo(sign * 4 + offset, 12 + Math.abs(offset));
+    // Start at top center joint
+    g.moveTo(0 * m, 6 + offsetY);
+    
+    // Move out horizontally
+    g.lineTo(12 * m, 6 + offsetY);
+    
+    // Angle down to outer point
+    g.lineTo(24 * m, 22 + offsetY);
+    
+    // Angle down and in to tip
+    g.lineTo(20 * m, 32 + offsetY);
+    
+    // Inner angle back up
+    g.lineTo(10 * m, 22 + offsetY);
+    
+    // Inner horizontal back to center
+    g.lineTo(4 * m, 22 + offsetY);
+    
+    // Connect back to start
+    g.lineTo(0 * m, 10 + offsetY);
+    
+    g.closePath();
+    
+    if (fillColor !== null) {
+      g.fillPath();
+    } else {
+      g.strokePath();
+    }
+  }
+
+  // Draw the 3D facets (Highlight / Shadow polygons)
+  private drawGeometricClawFacets(g: Phaser.GameObjects.Graphics, isLeft: boolean) {
+    const m = isLeft ? -1 : 1;
+    
+    // Top-left facet (Highlight)
+    g.fillStyle(HOOK_COLORS.GOLD_HIGHLIGHT, 1);
+    g.beginPath();
+    g.moveTo(0 * m, 6);
+    g.lineTo(12 * m, 6);
+    g.lineTo(12 * m, 14); // center ridge point
+    g.lineTo(0 * m, 10);
     g.closePath();
     g.fillPath();
-  }
 
-  private strokeClaw(g: Phaser.GameObjects.Graphics, isLeft: boolean) {
-    const sign = isLeft ? -1 : 1;
+    // Bottom-right facet (Shadow)
+    g.fillStyle(HOOK_COLORS.GOLD_SHADOW, 1);
     g.beginPath();
-    g.moveTo(sign * 4, 2);
-    g.lineTo(sign * 24, 12);
-    g.lineTo(sign * 28, 26);
-    g.lineTo(sign * 18, 34);
-    g.lineTo(sign * 12, 26);
-    g.lineTo(sign * 4, 12);
+    g.moveTo(12 * m, 14); // center ridge point
+    g.lineTo(24 * m, 22);
+    g.lineTo(20 * m, 32);
+    g.lineTo(10 * m, 22);
     g.closePath();
+    g.fillPath();
+    
+    // Inner bevel (Shadow/Highlight depending on side)
+    g.fillStyle(isLeft ? HOOK_COLORS.GOLD_BASE : HOOK_COLORS.GOLD_HIGHLIGHT, 1);
+    g.beginPath();
+    g.moveTo(0 * m, 10);
+    g.lineTo(12 * m, 14);
+    g.lineTo(10 * m, 22);
+    g.lineTo(4 * m, 22);
+    g.closePath();
+    g.fillPath();
+    
+    // Draw ridge lines inside the claw
+    g.lineStyle(1, HOOK_COLORS.GOLD_OUTLINE, 0.6);
+    g.beginPath();
+    g.moveTo(0 * m, 10);
+    g.lineTo(12 * m, 14);
+    g.lineTo(10 * m, 22);
+    g.strokePath();
+    g.beginPath();
+    g.moveTo(12 * m, 6);
+    g.lineTo(12 * m, 14);
+    g.lineTo(24 * m, 22);
     g.strokePath();
   }
 }
