@@ -33,12 +33,12 @@ function useGameFonts() {
 export const getGameConfig = (parent: string): Phaser.Types.Core.GameConfig => ({
   type: 0,
   parent,
-  width: 960,
-  height: 540,
+  width: '100%',
+  height: '100%',
   // @ts-expect-error - Phaser typings might not export resolution directly on GameConfig in this version
   resolution: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1,
   scale: {
-    mode: 3, // FIT
+    mode: 5, // RESIZE
     autoCenter: 1, // CENTER_BOTH
   },
   physics: {

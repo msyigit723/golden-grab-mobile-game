@@ -70,30 +70,27 @@ export class GiftBox implements IGameObject {
     const colors = BOX_STYLES[style];
 
     // Determine box dimensions based on size
-    let boxW: number, boxH: number, lidH: number;
+    const sw = scene.scale.width;
+    let scaleRatio = 1;
     switch (size) {
       case 'small':
-        this.radius = 25;
         this.weight = 15;
-        boxW = 44;
-        boxH = 36;
-        lidH = 10;
+        scaleRatio = 0.8;
         break;
       case 'medium':
-        this.radius = 35;
         this.weight = 25;
-        boxW = 60;
-        boxH = 48;
-        lidH = 13;
+        scaleRatio = 1.0;
         break;
       case 'large':
-        this.radius = 45;
         this.weight = 40;
-        boxW = 78;
-        boxH = 62;
-        lidH = 16;
+        scaleRatio = 1.3;
         break;
     }
+    
+    const boxW = sw * 0.15 * scaleRatio;
+    const boxH = boxW * 0.8;
+    const lidH = boxH * 0.22;
+    this.radius = Math.max(boxW, boxH) / 2;
 
     const halfW = boxW / 2;
     const halfH = boxH / 2;

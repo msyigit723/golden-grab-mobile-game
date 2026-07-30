@@ -4,18 +4,17 @@ import { SpawnSystem } from '../objects/SpawnSystem';
 import { CollisionSystem } from '../objects/CollisionSystem';
 import { IGameObject } from '../objects/Rock';
 
-// ── Luxury Color Palette ──────────────────────────────────
+// ── Luxury Color Palette (Cream/Gold) ───────────────────────────
 const COLORS = {
-  BG_DEEP:       0x111111,
-  BG_DARK:       0x1b1b1b,
+  BG_DEEP:       0xFFF6E6, // Light Cream
+  BG_DARK:       0xF7E9D3, // Slightly darker cream for gradient
   GOLD_PRIMARY:  0xd6af36,
   GOLD_LIGHT:    0xf3d36b,
   GOLD_CREAM:    0xfff6d5,
   GOLD_DARK:     0xa67c00,
-  WHITE_SOFT:    0xf8f4e8,
+  DUST:          0xd6af36, // Dust color against cream
 } as const;
 
-// ── Gold Dust Particle ────────────────────────────────────
 interface GoldParticle {
   x: number;
   y: number;
@@ -26,28 +25,19 @@ interface GoldParticle {
   phase: number;
 }
 
-// Fonts are loaded at component level and used there
-
 export default class GameScene extends Phaser.Scene {
   private hookSystem!: HookSystem;
   private spawnSystem!: SpawnSystem;
   private collisionSystem!: CollisionSystem;
 
-  // Background layers
   private bgGraphics!: Phaser.GameObjects.Graphics;
-  private vignetteGraphics!: Phaser.GameObjects.Graphics;
   private dustGraphics!: Phaser.GameObjects.Graphics;
 
-  // Gold dust particles
   private readonly DUST_COUNT = 30;
   private dustParticles: GoldParticle[] = [];
 
   private isGameOver: boolean = false;
-
-  // Header
-  private headerContainer!: Phaser.GameObjects.Container;
-
-  // Fade-in
+  
   private fadeOverlay!: Phaser.GameObjects.Graphics;
   private fadeAlpha: number = 1;
   private readonly FADE_SPEED = 0.6;
@@ -60,35 +50,28 @@ export default class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    // ── 1. Premium Background ───────────────────────────
-    this.cameras.main.setBackgroundColor('#111111');
+    this.cameras.main.setBackgroundColor('#FFF6E6');
     this.bgGraphics = this.add.graphics();
     this.drawPremiumBackground(w, h);
 
-    // ── 2. Gold Dust Particles (behind gameplay) ────────
     this.dustGraphics = this.add.graphics();
     this.initDustParticles(w, h);
 
-    // ── 3. Spawn gameplay objects ───────────────────────
     this.spawnSystem = new SpawnSystem();
-    this.spawnSystem.create(this);
+    this.spawnSystem.create(this); // Calls rebuild internally
 
-    // ── 4. Hook & Collision Systems ─────────────────────
     const topCenterX = w / 2;
-    const topCenterY = 50;
+    const topCenterY = h * 0.08;
     this.hookSystem = new HookSystem(this, topCenterX, topCenterY);
     this.collisionSystem = new CollisionSystem();
 
-    // ── 4.1 Resolution Logic ────────────────────────────
     this.hookSystem.onResolved = (obj: IGameObject) => {
-      // Remove graphic and physics presence
       obj.container.destroy();
       this.spawnSystem.removeObject(obj);
 
       if (obj.type === 'giftbox') {
-        this.isGameOver = true; // Lock immediately
+        this.isGameOver = true; 
         
-        // Ask Server Action to persist claim
         window.dispatchEvent(new CustomEvent('claim_prize'));
         
         const handleResult = (e: Event) => {
@@ -97,9 +80,8 @@ export default class GameScene extends Phaser.Scene {
           const result = customEvent.detail;
           if (result.error) {
             alert(result.error);
-            window.location.reload(); // Reload to reflect blocked state
+            window.location.reload(); 
           } else {
-            // Dispatch event to React UI
             window.dispatchEvent(
               new CustomEvent('game_over_celebration', { detail: result })
             );
@@ -110,25 +92,43 @@ export default class GameScene extends Phaser.Scene {
       }
     };
 
-    // ── 5. UI is now handled by React (GameUI.tsx) ──────────
-
-    // ── 7. Fade-in Overlay ──────────────────────────────
     this.fadeOverlay = this.add.graphics();
-    this.fadeOverlay.fillStyle(0x111111, 1);
+    this.fadeOverlay.fillStyle(0xFFF6E6, 1);
     this.fadeOverlay.fillRect(0, 0, w, h);
     this.fadeOverlay.setDepth(100);
 
-    // ── 8. Input ────────────────────────────────────────
     this.input.on('pointerdown', () => {
       if (this.isGameOver) return;
       this.hookSystem.startExtend();
     });
+
+    // Handle Resize events to rebuild layout dynamically
+    this.scale.on('resize', this.handleResize, this);
+  }
+
+  private handleResize(gameSize: Phaser.Structs.Size) {
+    const w = gameSize.width;
+    const h = gameSize.height;
+    
+    this.bgGraphics.clear();
+    this.drawPremiumBackground(w, h);
+
+    this.spawnSystem.rebuild(this);
+    this.hookSystem.rebuild(w, h);
+
+    this.dustParticles = [];
+    this.initDustParticles(w, h);
+    
+    if (this.fadeOverlay) {
+      this.fadeOverlay.clear();
+      this.fadeOverlay.fillStyle(0xFFF6E6, this.fadeAlpha);
+      this.fadeOverlay.fillRect(0, 0, w, h);
+    }
   }
 
   update(time: number, delta: number) {
     const dt = delta / 1000;
 
-    // Hook & Collision
     if (this.hookSystem) {
       this.hookSystem.update(dt);
 
@@ -137,20 +137,18 @@ export default class GameScene extends Phaser.Scene {
         const hit = this.collisionSystem.checkFirstContact(
           traj.start,
           traj.end,
-          this.spawnSystem.getObjects()
+          this.spawnSystem.getObjects(),
+          this.hookSystem.hookRadius
         );
 
         if (hit) {
-          // Captures the object exactly at the moment of first physical contact
           this.hookSystem.startCarry(hit.object);
         }
       }
     }
 
-    // Gold dust animation
     this.updateDustParticles(dt);
 
-    // Fade-in
     if (this.fadeAlpha > 0) {
       this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * this.FADE_SPEED);
       this.fadeOverlay.setAlpha(this.fadeAlpha);
@@ -160,40 +158,24 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  // ── Premium Background ──────────────────────────────────
   private drawPremiumBackground(w: number, h: number) {
     const g = this.bgGraphics;
 
-    // Base fill
     g.fillStyle(COLORS.BG_DEEP, 1);
     g.fillRect(0, 0, w, h);
 
-    // Vertical gradient overlay (dark → slightly lighter at bottom)
+    // Subtle gradient to darker cream at bottom
     const gradientSteps = 20;
     for (let i = 0; i < gradientSteps; i++) {
       const t = i / gradientSteps;
       const y = t * h;
       const stepH = h / gradientSteps + 1;
-      const alpha = t * 0.08; // Very subtle
+      const alpha = t * 0.4;
       g.fillStyle(COLORS.BG_DARK, alpha);
       g.fillRect(0, y, w, stepH);
     }
-
-    // Radial gold light from top center (very subtle)
-    const cx = w / 2;
-    const cy = 0;
-    const maxRadius = w * 0.6;
-    const lightSteps = 12;
-    for (let i = lightSteps; i >= 0; i--) {
-      const t = i / lightSteps;
-      const radius = maxRadius * t;
-      const alpha = (1 - t) * 0.025; // Reduced glow intensity
-      g.fillStyle(COLORS.GOLD_DARK, alpha);
-      g.fillCircle(cx, cy, radius);
-    }
   }
 
-  // ── Gold Dust Particles ─────────────────────────────────
   private initDustParticles(w: number, h: number) {
     for (let i = 0; i < this.DUST_COUNT; i++) {
       this.dustParticles.push({
@@ -219,7 +201,6 @@ export default class GameScene extends Phaser.Scene {
       p.x += Math.sin(p.phase) * p.drift * dt;
       p.phase += dt * 0.5;
 
-      // Wrap around
       if (p.y > h + 5) {
         p.y = -5;
         p.x = Math.random() * w;
@@ -227,11 +208,10 @@ export default class GameScene extends Phaser.Scene {
       if (p.x < -5) p.x = w + 5;
       if (p.x > w + 5) p.x = -5;
 
-      // Flicker alpha slightly
       const flicker = 0.85 + 0.15 * Math.sin(p.phase * 3);
       const alpha = p.alpha * flicker;
 
-      g.fillStyle(COLORS.GOLD_LIGHT, alpha);
+      g.fillStyle(COLORS.DUST, alpha);
       g.fillCircle(p.x, p.y, p.size);
     }
   }

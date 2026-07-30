@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { createAdminClient } from '@/lib/supabase/server';
 import { signToken } from '@/lib/auth';
 
@@ -43,11 +44,10 @@ export async function POST(request: Request) {
 
     const token = await signToken(userId);
 
-    const response = NextResponse.json({ success: true });
-    
-    response.cookies.set('gg_phone_session', token, {
+    const cookieStore = await cookies();
+    cookieStore.set('gg_phone_session', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production' && request.url.startsWith('https://'),
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 365, // 1 year
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
 
     console.log('✓ cookie written');
 
-    return response;
+    return NextResponse.json({ success: true });
   } catch (err) {
     console.error('API Error:', err);
     return NextResponse.json({ error: 'Sunucu hatası.' }, { status: 500 });

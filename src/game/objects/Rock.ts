@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 
 // ── Luxury Color Palette ──────────────────────────────
 const ROCK_COLORS = {
-  BASE_DARK:      0x2a2520,
-  BASE_MID:       0x3d3630,
-  BASE_LIGHT:     0x4a4038,
-  HIGHLIGHT:      0x5e544a,
-  SHADOW:         0x1a1612,
-  CRACK:          0x15120f,
+  BASE_DARK:      0x6b6b6b,
+  BASE_MID:       0x7b7b7b,
+  BASE_LIGHT:     0x8b8b8b,
+  HIGHLIGHT:      0x9e9e9e,
+  SHADOW:         0x4a4a4a,
+  CRACK:          0x3d3d3d,
   GOLD_VEIN:      0xc99b2b,
   GOLD_VEIN_LIT:  0xe6c25a,
   CRYSTAL:        0xfff4d0,
@@ -41,19 +41,21 @@ export class Rock implements IGameObject {
     this.container = scene.add.container(x, y);
     const g = scene.add.graphics();
 
+    const sw = scene.scale.width;
+    
     switch (size) {
       case 'small':
-        this.radius = 20;
+        this.radius = (sw * 0.09) / 2;
         this.weight = 10;
         this.drawSmallRock(g);
         break;
       case 'medium':
-        this.radius = 35;
+        this.radius = (sw * 0.14) / 2;
         this.weight = 30;
         this.drawMediumRock(g);
         break;
       case 'large':
-        this.radius = 55;
+        this.radius = (sw * 0.20) / 2;
         this.weight = 60;
         this.drawLargeRock(g);
         break;

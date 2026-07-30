@@ -1,16 +1,16 @@
 import { SignJWT, jwtVerify } from 'jose';
 
 // In production, you must set JWT_SECRET in your environment variables.
+// Use bracket notation to prevent Next.js/Webpack from statically inlining the variable differently
+// between Server Components and API Routes during development.
 const getSecret = () => {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('JWT_SECRET environment variable is missing in production');
-    }
-    // Fallback for development if secret is not provided
-    return new TextEncoder().encode('fallback_development_secret_only_12345');
+  const secret = process.env['JWT_SECRET'];
+  if (process.env.NODE_ENV === 'production' && !secret) {
+    throw new Error('JWT_SECRET environment variable is missing in production');
   }
-  return new TextEncoder().encode(secret);
+  // Use provided secret or fallback for development
+  const finalSecret = secret || 'fallback_development_secret_only_12345';
+  return new TextEncoder().encode(finalSecret);
 };
 
 const ISSUER = 'golden-grab-app';

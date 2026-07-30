@@ -5,8 +5,7 @@ export interface CollisionResult {
 }
 
 export class CollisionSystem {
-  // Approximate radius of the hook's effective grab area
-  private readonly HOOK_RADIUS = 15;
+  // Hook radius is now passed dynamically based on screen scale
 
   /**
    * Performs a swept-circle continuous collision detection (CCD) against all objects.
@@ -17,7 +16,8 @@ export class CollisionSystem {
   public checkFirstContact(
     prevPos: { x: number; y: number },
     currentPos: { x: number; y: number },
-    objects: IGameObject[]
+    objects: IGameObject[],
+    hookRadius: number
   ): CollisionResult | null {
     let firstHit: IGameObject | null = null;
     let minT = Infinity;
@@ -30,11 +30,11 @@ export class CollisionSystem {
 
     if (a === 0) {
       // Hook didn't move this frame, fallback to static circle-circle overlap
-      return this.checkStaticOverlap(currentPos, objects);
+      return this.checkStaticOverlap(currentPos, objects, hookRadius);
     }
 
     for (const obj of objects) {
-      const combinedRadius = this.HOOK_RADIUS + obj.radius;
+      const combinedRadius = hookRadius + obj.radius;
       const fx = prevPos.x - obj.position.x;
       const fy = prevPos.y - obj.position.y;
 
@@ -67,12 +67,12 @@ export class CollisionSystem {
     return null;
   }
 
-  private checkStaticOverlap(pos: { x: number; y: number }, objects: IGameObject[]): CollisionResult | null {
+  private checkStaticOverlap(pos: { x: number; y: number }, objects: IGameObject[], hookRadius: number): CollisionResult | null {
     for (const obj of objects) {
       const dx = pos.x - obj.position.x;
       const dy = pos.y - obj.position.y;
       const distSq = dx * dx + dy * dy;
-      const r = this.HOOK_RADIUS + obj.radius;
+      const r = hookRadius + obj.radius;
       if (distSq <= r * r) {
         return { object: obj }; // First one found is returned since we have no trajectory to sort by
       }
