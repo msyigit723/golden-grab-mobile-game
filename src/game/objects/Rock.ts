@@ -1,17 +1,13 @@
 import Phaser from 'phaser';
 
-// ── Luxury Color Palette ──────────────────────────────
+// ── Natural Matte Rock Palette ──────────────────────────────
 const ROCK_COLORS = {
-  BASE_DARK:      0x6b6b6b,
-  BASE_MID:       0x7b7b7b,
-  BASE_LIGHT:     0x8b8b8b,
-  HIGHLIGHT:      0x9e9e9e,
-  SHADOW:         0x4a4a4a,
-  CRACK:          0x3d3d3d,
-  GOLD_VEIN:      0xc99b2b,
-  GOLD_VEIN_LIT:  0xe6c25a,
-  CRYSTAL:        0xfff4d0,
-  CRYSTAL_DIM:    0x8f6a14,
+  BASE_DARK:      0x645D52, // Warm dark brown-gray
+  BASE_MID:       0x777064, // Warm mid gray
+  BASE_LIGHT:     0x8B8478, // Warm light gray
+  HIGHLIGHT:      0x9A9488, // Soft matte highlight
+  SHADOW:         0x504A40, // Warm shadow
+  CRACK:          0x443E36, // Natural crack color
 } as const;
 
 export interface IGameObject {
@@ -114,17 +110,13 @@ export class Rock implements IGameObject {
     g.lineStyle(1, ROCK_COLORS.SHADOW, 0.5);
     this.strokePoly(g, body);
 
-    // Gold vein (subtle)
-    g.lineStyle(1.5, ROCK_COLORS.GOLD_VEIN, 0.45);
+    // Tiny crack
+    g.lineStyle(0.8, ROCK_COLORS.CRACK, 0.3);
     g.beginPath();
     g.moveTo(-r * 0.4, r * 0.3);
     g.lineTo(-r * 0.1, 0);
     g.lineTo(r * 0.3, -r * 0.15);
     g.strokePath();
-
-    // Crystal spot
-    g.fillStyle(ROCK_COLORS.CRYSTAL, 0.4);
-    g.fillCircle(r * 0.3, -r * 0.15, 1.5);
   }
 
   // ── Medium Rock: Rounded boulder with visible planes ────
@@ -205,31 +197,6 @@ export class Rock implements IGameObject {
     g.moveTo(r * 0.6, -r * 0.2);
     g.lineTo(r * 0.35, r * 0.05);
     g.strokePath();
-
-    // Gold veins (subtle)
-    g.lineStyle(1.5, ROCK_COLORS.GOLD_VEIN, 0.4);
-    g.beginPath();
-    g.moveTo(-r * 0.6, r * 0.3);
-    g.lineTo(-r * 0.25, r * 0.05);
-    g.lineTo(r * 0.1, -r * 0.2);
-    g.lineTo(r * 0.4, -r * 0.35);
-    g.strokePath();
-
-    // Gold vein highlight
-    g.lineStyle(0.8, ROCK_COLORS.GOLD_VEIN_LIT, 0.25);
-    g.beginPath();
-    g.moveTo(-r * 0.58, r * 0.28);
-    g.lineTo(-r * 0.23, r * 0.03);
-    g.lineTo(r * 0.12, -r * 0.22);
-    g.strokePath();
-
-    // Crystal reflections (dimmer)
-    g.fillStyle(ROCK_COLORS.CRYSTAL, 0.45);
-    g.fillCircle(r * 0.4, -r * 0.35, 2);
-    g.fillCircle(-r * 0.25, r * 0.05, 1.5);
-
-    g.fillStyle(ROCK_COLORS.CRYSTAL_DIM, 0.35);
-    g.fillCircle(r * 0.15, -r * 0.2, 1);
   }
 
   // ── Large Rock: Massive, multi-face boulder ─────────────
@@ -346,46 +313,6 @@ export class Rock implements IGameObject {
     g.lineTo(r * 0.4, -r * 0.15);
     g.lineTo(r * 0.35, r * 0.1);
     g.strokePath();
-
-    // Gold veins (main, subtle)
-    g.lineStyle(2, ROCK_COLORS.GOLD_VEIN, 0.45);
-    g.beginPath();
-    g.moveTo(-r * 0.7, r * 0.4);
-    g.lineTo(-r * 0.35, r * 0.1);
-    g.lineTo(-r * 0.05, -r * 0.15);
-    g.lineTo(r * 0.25, -r * 0.5);
-    g.strokePath();
-
-    // Gold vein (secondary, very subtle)
-    g.lineStyle(1, ROCK_COLORS.GOLD_VEIN, 0.3);
-    g.beginPath();
-    g.moveTo(-r * 0.05, -r * 0.15);
-    g.lineTo(r * 0.3, 0);
-    g.lineTo(r * 0.6, -r * 0.1);
-    g.strokePath();
-
-    // Gold vein highlights (very faint)
-    g.lineStyle(0.8, ROCK_COLORS.GOLD_VEIN_LIT, 0.2);
-    g.beginPath();
-    g.moveTo(-r * 0.68, r * 0.38);
-    g.lineTo(-r * 0.33, r * 0.08);
-    g.lineTo(-r * 0.03, -r * 0.17);
-    g.lineTo(r * 0.27, -r * 0.52);
-    g.strokePath();
-
-    // Crystal reflections (dimmer, smaller)
-    g.fillStyle(ROCK_COLORS.CRYSTAL, 0.5);
-    g.fillCircle(r * 0.25, -r * 0.5, 2.5);
-    g.fillCircle(-r * 0.35, r * 0.1, 2);
-    g.fillCircle(r * 0.6, -r * 0.1, 1.5);
-
-    g.fillStyle(ROCK_COLORS.CRYSTAL_DIM, 0.3);
-    g.fillCircle(-r * 0.05, -r * 0.15, 1.5);
-    g.fillCircle(r * 0.3, 0, 1);
-
-    // Top-left specular highlight (very soft)
-    g.fillStyle(ROCK_COLORS.CRYSTAL, 0.1);
-    g.fillCircle(-r * 0.35, -r * 0.55, r * 0.12);
   }
 
   // ── Helpers ─────────────────────────────────────────────
