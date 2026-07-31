@@ -4,10 +4,14 @@ import { SpawnSystem } from '../objects/SpawnSystem';
 import { CollisionSystem } from '../objects/CollisionSystem';
 import { IGameObject } from '../objects/Rock';
 
-// ── Luxury Color Palette (Cream/Gold) ───────────────────────────
+// ── Warm Cream Palette (Premium Matte) ───────────────────────────
 const COLORS = {
-  BG_DEEP:       0xFFF6E6, // Light Cream
-  BG_DARK:       0xF7E9D3, // Slightly darker cream for gradient
+  BG_TOP:        0xF6EEDB, // Warm cream top
+  BG_MID:        0xEFE2C8, // Warmer mid
+  BG_BOTTOM:     0xE5D4AF, // Deepest warm cream
+  FRAME_OUTER:   0xC9B896, // Matte gold frame outer
+  FRAME_INNER:   0xDDD0B5, // Lighter frame inner
+  TEXTURE_LINE:  0xD8CAAC, // Subtle texture line color
   GOLD_PRIMARY:  0xd6af36,
   GOLD_LIGHT:    0xf3d36b,
   GOLD_CREAM:    0xfff6d5,
@@ -31,6 +35,7 @@ export default class GameScene extends Phaser.Scene {
   private collisionSystem!: CollisionSystem;
 
   private bgGraphics!: Phaser.GameObjects.Graphics;
+  private frameGraphics!: Phaser.GameObjects.Graphics;
   private dustGraphics!: Phaser.GameObjects.Graphics;
 
   private readonly DUST_COUNT = 30;
@@ -50,9 +55,12 @@ export default class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    this.cameras.main.setBackgroundColor('#FFF6E6');
+    this.cameras.main.setBackgroundColor('#F6EEDB');
     this.bgGraphics = this.add.graphics();
     this.drawPremiumBackground(w, h);
+
+    this.frameGraphics = this.add.graphics();
+    this.drawDecorativeFrame(w, h);
 
     this.dustGraphics = this.add.graphics();
     this.initDustParticles(w, h);
@@ -93,7 +101,7 @@ export default class GameScene extends Phaser.Scene {
     };
 
     this.fadeOverlay = this.add.graphics();
-    this.fadeOverlay.fillStyle(0xFFF6E6, 1);
+    this.fadeOverlay.fillStyle(0xF6EEDB, 1);
     this.fadeOverlay.fillRect(0, 0, w, h);
     this.fadeOverlay.setDepth(100);
 
@@ -113,6 +121,9 @@ export default class GameScene extends Phaser.Scene {
     this.bgGraphics.clear();
     this.drawPremiumBackground(w, h);
 
+    this.frameGraphics.clear();
+    this.drawDecorativeFrame(w, h);
+
     this.spawnSystem.rebuild(this);
     this.hookSystem.rebuild(w, h);
 
@@ -121,7 +132,7 @@ export default class GameScene extends Phaser.Scene {
     
     if (this.fadeOverlay) {
       this.fadeOverlay.clear();
-      this.fadeOverlay.fillStyle(0xFFF6E6, this.fadeAlpha);
+      this.fadeOverlay.fillStyle(0xF6EEDB, this.fadeAlpha);
       this.fadeOverlay.fillRect(0, 0, w, h);
     }
   }
@@ -161,19 +172,57 @@ export default class GameScene extends Phaser.Scene {
   private drawPremiumBackground(w: number, h: number) {
     const g = this.bgGraphics;
 
-    g.fillStyle(COLORS.BG_DEEP, 1);
+    // Base: warm cream top
+    g.fillStyle(COLORS.BG_TOP, 1);
     g.fillRect(0, 0, w, h);
 
-    // Subtle gradient to darker cream at bottom
-    const gradientSteps = 20;
+    // Gradient: top (#F6EEDB) → mid (#EFE2C8) → bottom (#E5D4AF)
+    const gradientSteps = 24;
     for (let i = 0; i < gradientSteps; i++) {
       const t = i / gradientSteps;
       const y = t * h;
       const stepH = h / gradientSteps + 1;
-      const alpha = t * 0.4;
-      g.fillStyle(COLORS.BG_DARK, alpha);
+      // Blend from BG_MID to BG_BOTTOM
+      const alpha = t * 0.45;
+      g.fillStyle(COLORS.BG_BOTTOM, alpha);
       g.fillRect(0, y, w, stepH);
     }
+
+    // Subtle diagonal texture lines for premium matte feel
+    g.lineStyle(0.5, COLORS.TEXTURE_LINE, 0.03);
+    const spacing = 18;
+    for (let i = -h; i < w + h; i += spacing) {
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i + h, h);
+      g.strokePath();
+    }
+  }
+
+  private drawDecorativeFrame(w: number, h: number) {
+    const g = this.frameGraphics;
+    const inset = 6;
+
+    // Outer border line — matte gold
+    g.lineStyle(2, COLORS.FRAME_OUTER, 0.5);
+    g.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+
+    // Inner border line — lighter cream
+    g.lineStyle(1, COLORS.FRAME_INNER, 0.35);
+    g.strokeRect(inset + 3, inset + 3, w - (inset + 3) * 2, h - (inset + 3) * 2);
+
+    // Small corner accents (top-left, top-right, bottom-left, bottom-right)
+    const cornerLen = 14;
+    g.lineStyle(1.5, COLORS.FRAME_OUTER, 0.6);
+
+    // Top-left
+    g.beginPath(); g.moveTo(inset, inset + cornerLen); g.lineTo(inset, inset); g.lineTo(inset + cornerLen, inset); g.strokePath();
+    // Top-right
+    g.beginPath(); g.moveTo(w - inset - cornerLen, inset); g.lineTo(w - inset, inset); g.lineTo(w - inset, inset + cornerLen); g.strokePath();
+    // Bottom-left
+    g.beginPath(); g.moveTo(inset, h - inset - cornerLen); g.lineTo(inset, h - inset); g.lineTo(inset + cornerLen, h - inset); g.strokePath();
+    // Bottom-right
+    g.beginPath(); g.moveTo(w - inset - cornerLen, h - inset); g.lineTo(w - inset, h - inset); g.lineTo(w - inset, h - inset - cornerLen); g.strokePath();
   }
 
   private initDustParticles(w: number, h: number) {
