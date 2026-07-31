@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 
 // ── Natural Matte Rock Palette ──────────────────────────────
 const ROCK_COLORS = {
-  BASE_DARK:      0x645D52, // Warm dark brown-gray
-  BASE_MID:       0x777064, // Warm mid gray
-  BASE_LIGHT:     0x8B8478, // Warm light gray
-  HIGHLIGHT:      0x9A9488, // Soft matte highlight
-  SHADOW:         0x504A40, // Warm shadow
-  CRACK:          0x443E36, // Natural crack color
+  BASE_DARK:      0x5A5347, // Warm dark brown-gray (deeper)
+  BASE_MID:       0x6D665A, // Warm mid gray (deeper)
+  BASE_LIGHT:     0x817A6E, // Warm light gray (deeper)
+  HIGHLIGHT:      0x908A7E, // Soft matte highlight (deeper)
+  SHADOW:         0x474138, // Warm shadow (deeper)
+  CRACK:          0x3B3530, // Natural crack color (deeper)
 } as const;
 
 export interface IGameObject {
@@ -65,7 +65,7 @@ export class Rock implements IGameObject {
     const r = this.radius;
 
     // Drop shadow
-    g.fillStyle(0x000000, 0.3);
+    g.fillStyle(0x000000, 0.38);
     this.fillPoly(g, [
       -r * 0.7 + 3, r * 0.5 + 4,
       r * 0.8 + 3, r * 0.4 + 4,
@@ -124,7 +124,7 @@ export class Rock implements IGameObject {
     const r = this.radius;
 
     // Drop shadow
-    g.fillStyle(0x000000, 0.3);
+    g.fillStyle(0x000000, 0.38);
     this.fillPoly(g, [
       -r * 0.85 + 4, r * 0.55 + 5,
       -r * 0.3 + 4, r * 0.8 + 5,
@@ -204,7 +204,7 @@ export class Rock implements IGameObject {
     const r = this.radius;
 
     // Drop shadow
-    g.fillStyle(0x000000, 0.35);
+    g.fillStyle(0x000000, 0.42);
     this.fillPoly(g, [
       -r * 0.75 + 5, r * 0.65 + 6,
       -r * 0.15 + 5, r * 0.85 + 6,

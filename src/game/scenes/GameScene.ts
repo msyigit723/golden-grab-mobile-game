@@ -6,12 +6,10 @@ import { IGameObject } from '../objects/Rock';
 
 // ── Warm Cream Palette (Premium Matte) ───────────────────────────
 const COLORS = {
-  BG_TOP:        0xF6EEDB, // Warm cream top
-  BG_MID:        0xEFE2C8, // Warmer mid
-  BG_BOTTOM:     0xE5D4AF, // Deepest warm cream
-  FRAME_OUTER:   0xC9B896, // Matte gold frame outer
-  FRAME_INNER:   0xDDD0B5, // Lighter frame inner
-  TEXTURE_LINE:  0xD8CAAC, // Subtle texture line color
+  BG_TOP:        0xF4EBCE, // Warm cream top (slightly richer)
+  BG_MID:        0xEBDDBF, // Warmer mid
+  BG_BOTTOM:     0xDFCFA3, // Deepest warm cream (more contrast)
+  FRAME:         0xC9B896, // Clean cream frame border
   GOLD_PRIMARY:  0xd6af36,
   GOLD_LIGHT:    0xf3d36b,
   GOLD_CREAM:    0xfff6d5,
@@ -55,7 +53,7 @@ export default class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    this.cameras.main.setBackgroundColor('#F6EEDB');
+    this.cameras.main.setBackgroundColor('#F4EBCE');
     this.bgGraphics = this.add.graphics();
     this.drawPremiumBackground(w, h);
 
@@ -101,7 +99,7 @@ export default class GameScene extends Phaser.Scene {
     };
 
     this.fadeOverlay = this.add.graphics();
-    this.fadeOverlay.fillStyle(0xF6EEDB, 1);
+    this.fadeOverlay.fillStyle(0xF4EBCE, 1);
     this.fadeOverlay.fillRect(0, 0, w, h);
     this.fadeOverlay.setDepth(100);
 
@@ -132,7 +130,7 @@ export default class GameScene extends Phaser.Scene {
     
     if (this.fadeOverlay) {
       this.fadeOverlay.clear();
-      this.fadeOverlay.fillStyle(0xF6EEDB, this.fadeAlpha);
+      this.fadeOverlay.fillStyle(0xF4EBCE, this.fadeAlpha);
       this.fadeOverlay.fillRect(0, 0, w, h);
     }
   }
@@ -176,26 +174,15 @@ export default class GameScene extends Phaser.Scene {
     g.fillStyle(COLORS.BG_TOP, 1);
     g.fillRect(0, 0, w, h);
 
-    // Gradient: top (#F6EEDB) → mid (#EFE2C8) → bottom (#E5D4AF)
+    // Clean vertical gradient: top → mid → bottom (3 stops)
     const gradientSteps = 24;
     for (let i = 0; i < gradientSteps; i++) {
       const t = i / gradientSteps;
       const y = t * h;
       const stepH = h / gradientSteps + 1;
-      // Blend from BG_MID to BG_BOTTOM
-      const alpha = t * 0.45;
+      const alpha = t * 0.5;
       g.fillStyle(COLORS.BG_BOTTOM, alpha);
       g.fillRect(0, y, w, stepH);
-    }
-
-    // Subtle diagonal texture lines for premium matte feel
-    g.lineStyle(0.5, COLORS.TEXTURE_LINE, 0.03);
-    const spacing = 18;
-    for (let i = -h; i < w + h; i += spacing) {
-      g.beginPath();
-      g.moveTo(i, 0);
-      g.lineTo(i + h, h);
-      g.strokePath();
     }
   }
 
@@ -203,26 +190,9 @@ export default class GameScene extends Phaser.Scene {
     const g = this.frameGraphics;
     const inset = 6;
 
-    // Outer border line — matte gold
-    g.lineStyle(2, COLORS.FRAME_OUTER, 0.5);
+    // Single clean cream border — no metallic, no glow, no corners
+    g.lineStyle(2.5, COLORS.FRAME, 0.55);
     g.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
-
-    // Inner border line — lighter cream
-    g.lineStyle(1, COLORS.FRAME_INNER, 0.35);
-    g.strokeRect(inset + 3, inset + 3, w - (inset + 3) * 2, h - (inset + 3) * 2);
-
-    // Small corner accents (top-left, top-right, bottom-left, bottom-right)
-    const cornerLen = 14;
-    g.lineStyle(1.5, COLORS.FRAME_OUTER, 0.6);
-
-    // Top-left
-    g.beginPath(); g.moveTo(inset, inset + cornerLen); g.lineTo(inset, inset); g.lineTo(inset + cornerLen, inset); g.strokePath();
-    // Top-right
-    g.beginPath(); g.moveTo(w - inset - cornerLen, inset); g.lineTo(w - inset, inset); g.lineTo(w - inset, inset + cornerLen); g.strokePath();
-    // Bottom-left
-    g.beginPath(); g.moveTo(inset, h - inset - cornerLen); g.lineTo(inset, h - inset); g.lineTo(inset + cornerLen, h - inset); g.strokePath();
-    // Bottom-right
-    g.beginPath(); g.moveTo(w - inset - cornerLen, h - inset); g.lineTo(w - inset, h - inset); g.lineTo(w - inset, h - inset - cornerLen); g.strokePath();
   }
 
   private initDustParticles(w: number, h: number) {
